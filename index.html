@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>暇人のプリプリ学校 カードバトル</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- リーダー選択画面 -->
+    <div id="select-screen">
+      <div class="board-header">
+        <img src="images/title-logo.png" alt="暇人のプリプリ学校 ぷりぷりカードバトル" class="title-logo" />
+        <p class="subtitle">まずはスキルのタイプを選ぼう！</p>
+      </div>
+
+      <!-- ステップ1：スキルタイプ選択 -->
+      <div id="type-select-view" class="type-select-view">
+        <button class="type-choice-btn type-choice-img-btn" data-skill-type="passive" aria-label="パッシブ">
+          <img src="images/passibu.png" alt="パッシブ：試合中ずっと効果を発揮する安定・耐久・大器晩成タイプ（4人）" />
+        </button>
+
+        <button class="type-choice-btn type-choice-img-btn" data-skill-type="heroPower" aria-label="ヒロパ">
+          <img src="images/hero.png" alt="ヒロパ：マナを払って毎ターン1回使えるテクニカルタイプ（4人）" />
+        </button>
+
+        <button class="type-choice-btn type-choice-img-btn" data-skill-type="ultimate" aria-label="必殺技">
+          <img src="images/hissatsu.png" alt="必殺技：0マナで戦況を一気にひっくり返す切り札タイプ（3人）" />
+        </button>
+      </div>
+
+      <!-- ステップ2：キャラクター選択 -->
+      <div id="leader-select-view" class="leader-select-view" style="display: none;">
+        <div class="select-nav-bar">
+          <button id="back-to-type-btn" class="btn btn-back">◀ 戻る</button>
+          <span id="selected-type-label" class="selected-type-label">パッシブ</span>
+        </div>
+        <div id="leader-list" class="leader-list"></div>
+      </div>
+    </div>
+
+    <!-- バトル画面 -->
+    <div id="battle-screen">
+      <!-- 上部ヘッダー（木製フレーム・巻物・真鍮ボタン） -->
+      <header class="battle-header wood-header-v2">
+        <!-- 左：羊皮紙の巻物（ターン表示） -->
+        <div class="scroll-banner">
+          <div class="scroll-roller scroll-roller-left"></div>
+          <div class="scroll-body">
+            <div class="scroll-ornament-top"></div>
+            <span id="turn-indicator" class="scroll-turn-text"><span id="turn-badge">ターン 1 (あなた)</span></span>
+            <div class="scroll-ornament-bottom"></div>
+          </div>
+          <div class="scroll-roller scroll-roller-right"></div>
+        </div>
+
+        <!-- 中央：破れた羊皮紙・メモ風（山札 / 捨札） -->
+        <div class="deck-paper-ticket">
+          <div class="deck-ticket-title">
+            山札 <img src="images/card-back.png" alt="山札" class="mini-card-back-icon" />
+          </div>
+          <div class="deck-ticket-count" id="deck-badge">
+            <b id="deck-count">99</b><span class="slash">/</span>捨<b id="discard-count">0</b>
+          </div>
+        </div>
+
+        <!-- 右：画像ボタン（音声・ログ・終了） -->
+        <div class="brass-btn-group">
+          <button id="mute-btn" class="header-img-btn" title="ミュート切替" aria-label="音声切替">
+            <img id="mute-btn-img" src="images/music_on.png" alt="音声切替" />
+          </button>
+          <button id="log-btn" class="header-img-btn" title="対戦ログ" aria-label="ログ">
+            <img src="images/log.png" alt="対戦ログ" />
+          </button>
+          <button id="reset-btn" class="header-img-btn" title="やり直す" aria-label="リセット">
+            <img src="images/exit.png" alt="リセット" />
+          </button>
+        </div>
+      </header>
+
+      <!-- CPU（相手）エリア -->
+      <section class="participant-panel cpu-panel" id="cpu-panel">
+        <div class="popup-anchor" id="cpu-popup-anchor"></div>
+        <div class="cpu-top-layout">
+          <!-- 左：クラフト紙風プレート -->
+          <div class="cpu-craft-plate">
+            <div class="cpu-plate-head">
+              <div class="avatar-wrap square-avatar" id="cpu-avatar"></div>
+              <div class="cpu-plate-stats">
+                <div class="name-row">
+                  <span id="cpu-name" class="leader-name-sm">CPU</span>
+                  <span id="cpu-skill-badge" class="badge"></span>
+                </div>
+                <div class="hp-bar-wrap">
+                  <div id="cpu-hp-delay" class="hp-delay-bar"></div>
+                  <div id="cpu-hp-bar" class="hp-bar-fill"></div>
+                  <span id="cpu-hp-text" class="hp-bar-text">25 / 25</span>
+                </div>
+                <div class="cpu-mini-stats">
+                  <span id="cpu-shield-badge" class="shield-stat-badge is-zero" title="シールド">
+                    <span class="shield-badge-icon-wrap">
+                      <img src="images/shird.png" alt="シールド" class="shield-badge-img" />
+                    </span>
+                    <b id="cpu-shield" class="shield-badge-value">0</b>
+                  </span>
+                  <span id="cpu-mana-badge" class="mana-stat-badge is-empty" title="マナ">
+                    <span class="mana-badge-icon-wrap">
+                      <img src="images/mana.png" alt="マナ" class="mana-badge-img" />
+                    </span>
+                    <b id="cpu-mana" class="mana-badge-value">0/0</b>
+                  </span>
+                  <span style="display:none;" id="cpu-discard-count">0</span>
+                </div>
+              </div>
+            </div>
+            <div class="cpu-skill-strip">
+              <span id="cpu-skill-icon" class="cpu-skill-icon">
+                <img src="images/skill_tab.png" alt="スキル" class="cpu-skill-icon-img" />
+              </span>
+              <span id="cpu-skill-desc" class="cpu-skill-desc">スキル説明</span>
+            </div>
+            <div id="cpu-trait-strip" class="leader-trait-strip" style="display: none;">
+              <span class="trait-tag">特性</span>
+              <span id="cpu-trait-text" class="trait-text"></span>
+            </div>
+          </div>
+
+          <!-- 右：扇状の裏向き手札 -->
+          <div class="cpu-hand-fan-wrap">
+            <div id="cpu-hand-fan" class="cpu-hand-fan"></div>
+            <div class="cpu-hand-count-pill">
+              <img src="images/card-back.png" alt="手札" class="mini-card-back-icon" />
+              <span id="cpu-hand-count">0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 中央盤面（黒板エリア） -->
+      <main class="arena arena-v2">
+        <!-- 上段：左にフィールド、中央右寄りに相手アクション、右端に相手トラップ（下段と点対称） -->
+        <div class="arena-half arena-top">
+          <div class="arena-col arena-field-col">
+            <div class="field-header-row">
+              <div class="arena-section-label field-label">フィールド</div>
+              <div class="arena-section-label cpu-played-label">使用カード</div>
+            </div>
+            <div class="field-and-played">
+              <div id="field-card-display" class="field-card-v2 empty">
+                <div class="field-v2-art" id="field-thumb">🏫</div>
+                <div class="field-v2-name" id="field-name">放課後の教室</div>
+                <div class="field-v2-desc" id="field-desc">効果なし</div>
+              </div>
+              <div id="cpu-played-zone" class="played-zone-v2" title="CPUが使用したアクション"></div>
+            </div>
+          </div>
+
+          <div class="arena-col arena-trap-col">
+            <div class="arena-section-label">相手のトラップ</div>
+            <div id="cpu-traps" class="trap-slots-v2"></div>
+          </div>
+        </div>
+
+        <!-- 中央のVS区切り -->
+        <div class="arena-vs-divider">
+          <span class="arena-vs-badge">VS</span>
+        </div>
+
+        <!-- 下段：左に自分トラップ、右に自分アクション＆バトルログ -->
+        <div class="arena-half arena-bottom">
+          <div class="arena-col arena-trap-col">
+            <div class="arena-section-label">自分のトラップ</div>
+            <div id="player-traps" class="trap-slots-v2"></div>
+          </div>
+
+          <div class="arena-col arena-log-col">
+            <div class="log-header-row">
+              <div class="arena-section-label played-label">使用カード</div>
+              <div class="arena-section-label ticker-label">バトルログ</div>
+            </div>
+            <div class="log-and-played">
+              <div id="player-played-zone" class="played-zone-v2" title="自分が使用したアクション"></div>
+              <div id="action-ticker" class="action-ticker-v2"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- プレイヤー（自分）エリア -->
+      <section class="participant-panel player-panel" id="player-panel">
+        <div class="popup-anchor" id="player-popup-anchor"></div>
+        <div class="player-bottom-layout">
+          <!-- 左：クラフト紙風プレート（CPUと統一） -->
+          <div class="player-craft-plate">
+            <div class="player-plate-head">
+              <div class="avatar-wrap square-avatar" id="player-avatar"></div>
+              <div class="player-plate-stats">
+                <div class="name-row">
+                  <span id="player-name" class="leader-name-sm">あなた</span>
+                  <span id="player-skill-badge" class="badge"></span>
+                </div>
+                <div class="hp-bar-wrap">
+                  <div id="player-hp-delay" class="hp-delay-bar"></div>
+                  <div id="player-hp-bar" class="hp-bar-fill"></div>
+                  <span id="player-hp-text" class="hp-bar-text">25 / 25</span>
+                </div>
+                <div class="player-mini-stats">
+                  <span id="player-shield-badge" class="shield-stat-badge is-zero" title="シールド">
+                    <span class="shield-badge-icon-wrap">
+                      <img src="images/shird.png" alt="シールド" class="shield-badge-img" />
+                    </span>
+                    <b id="player-shield" class="shield-badge-value">0</b>
+                  </span>
+                  <span id="player-mana-badge" class="mana-stat-badge is-empty" title="マナ">
+                    <span class="mana-badge-icon-wrap">
+                      <img src="images/mana.png" alt="マナ" class="mana-badge-img" />
+                    </span>
+                    <b id="player-mana" class="mana-badge-value">0/0</b>
+                  </span>
+                  <span style="display:none;" id="player-discard-count">0</span>
+                </div>
+              </div>
+            </div>
+            <div id="player-trait-strip" class="leader-trait-strip" style="display: none;">
+              <span class="trait-tag">特性</span>
+              <span id="player-trait-text" class="trait-text"></span>
+            </div>
+          </div>
+
+          <!-- 右：大型スキルボタン＆木製ターン終了ボタン -->
+          <div class="player-big-btns">
+            <button id="skill-btn" class="big-skill-btn">
+              <span class="big-skill-title">スキル</span>
+              <span class="big-skill-sub">詳細</span>
+            </button>
+            <button id="end-turn-btn" class="big-wood-end-btn">ターン<br />終了</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 手札エリア（ノート風） -->
+      <div id="hand-area" class="hand-area"></div>
+    </div>
+
+    <!-- カード拡大モーダル（1回目タップで表示、2回目タップ or ボタンで発動） -->
+    <div id="card-modal" class="modal-backdrop">
+      <div class="modal-card-wrap">
+        <div class="modal-card-stage">
+          <button id="modal-prev-btn" class="modal-nav-btn nav-prev" aria-label="前のカード">◀</button>
+          <div id="modal-card" class="enlarged-card">
+            <div class="enlarged-cost" id="modal-cost">1</div>
+            <div class="enlarged-type" id="modal-type">アクション</div>
+            <div class="enlarged-art" id="modal-art">🃏</div>
+            <div class="enlarged-name" id="modal-name">カード名</div>
+            <div class="enlarged-desc" id="modal-desc">効果テキスト</div>
+            <div class="enlarged-flavor" id="modal-flavor">フレーバーテキスト</div>
+          </div>
+          <button id="modal-next-btn" class="modal-nav-btn nav-next" aria-label="次のカード">▶</button>
+        </div>
+        <div class="modal-controls">
+          <button id="modal-cancel-btn" class="btn btn-cancel">閉じる</button>
+          <button id="modal-play-btn" class="btn btn-play">このカードを使う</button>
+        </div>
+        <div class="modal-hint">※左右のボタン・スワイプで切替／カード再タップで発動</div>
+      </div>
+    </div>
+
+    <!-- 対戦ログモーダル -->
+    <div id="log-modal" class="modal-backdrop">
+      <div class="log-sheet">
+        <div class="log-sheet-header">
+          <span>📜 授業記録（対戦ログ）</span>
+          <button id="log-close-btn" class="icon-btn">✕</button>
+        </div>
+        <div id="log-box" class="log-box"></div>
+      </div>
+    </div>
+
+    <!-- カットイン演出（トラップ・必殺技） -->
+    <div id="cutin" class="cutin-overlay">
+      <div class="cutin-box">
+        <div id="cutin-label" class="cutin-label">TRAP ACTIVATED!</div>
+        <div id="cutin-art" class="cutin-art"></div>
+        <div id="cutin-text" class="cutin-text">「それな」</div>
+        <div id="cutin-sub" class="cutin-sub">ダメージを無効化した！</div>
+      </div>
+    </div>
+
+    <!-- 勝敗モーダル -->
+    <div id="result-modal" class="modal-backdrop">
+      <div class="result-box">
+        <div id="result-title" class="result-title">WIN!</div>
+        <div id="result-sub" class="result-sub"></div>
+        <button id="result-retry-btn" class="btn btn-play">もう一度遊ぶ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ターン切替バナー -->
+  <div id="turn-banner" class="turn-banner">
+    <div class="turn-banner-inner">
+      <div id="turn-banner-main" class="turn-banner-main">YOUR TURN</div>
+      <div id="turn-banner-sub" class="turn-banner-sub">ターン 1：あなたのターン</div>
+    </div>
+  </div>
+
+  <!-- ゲーム開始演出（VSオーバーレイ） -->
+  <div id="start-overlay" class="start-overlay">
+    <div class="start-banner">🏫 授業開始！</div>
+    <div class="vs-stage">
+      <div class="vs-side vs-left">
+        <div id="vs-player-avatar" class="vs-avatar"></div>
+        <div id="vs-player-name" class="vs-name">あなた</div>
+        <div class="vs-tag">YOU</div>
+      </div>
+      <div class="vs-center">VS</div>
+      <div class="vs-side vs-right">
+        <div id="vs-cpu-avatar" class="vs-avatar"></div>
+        <div id="vs-cpu-name" class="vs-name">CPU</div>
+        <div class="vs-tag">CPU</div>
+      </div>
+    </div>
+    <div id="vs-first-badge" class="vs-first-badge">先攻：あなた</div>
+  </div>
+
+  <!-- リーダースキル確認モーダル -->
+  <div id="leader-modal" class="modal-backdrop">
+    <div class="leader-detail-box">
+      <div class="leader-detail-head">
+        <div id="ld-avatar" class="avatar-wrap"></div>
+        <div class="leader-detail-meta">
+          <div class="leader-detail-name-row">
+            <span id="ld-name" class="leader-name"></span>
+            <span id="ld-badge" class="badge"></span>
+          </div>
+          <div id="ld-role" class="leader-detail-role"></div>
+          <div id="ld-hp" class="leader-detail-hp"></div>
+        </div>
+      </div>
+      <div class="leader-skill-card">
+        <div id="ld-skill-title" class="leader-skill-title"></div>
+        <div id="ld-skill-desc" class="leader-skill-desc"></div>
+        <div id="ld-skill-status" class="leader-skill-status"></div>
+      </div>
+      <button id="leader-modal-close" class="btn btn-cancel" style="width: 100%;">閉じる</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
