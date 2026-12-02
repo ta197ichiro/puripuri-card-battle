@@ -6001,3 +6001,64 @@ body {
   #skill-btn.big-skill-btn.is-passive:active {
     transform: translateY(1px) !important;
   }
+
+  /* =========================================================
+   スマホ機種差対策：可変ビューポート（100dvh）＆ 盤面スクロール保証
+========================================================= */
+html,
+body {
+  min-height: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+#app {
+  min-height: 100dvh;
+}
+
+#battle-screen {
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.battle-header,
+.participant-panel,
+.hand-area {
+  flex-shrink: 0;
+}
+
+/* 機種ごとの縦幅差は中央盤面で吸収し、上下の重要UIを画面内に保持 */
+.arena.arena-v2 {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px !important;
+}
+
+/* 縦幅がやや狭いスマホ向けに、中央盤面内のカード枠・間隔を少し柔軟化 */
+@media (max-height: 780px) {
+  .arena-half {
+    gap: 8px !important;
+  }
+
+  .field-card-v2 {
+    min-height: 78px !important;
+    height: auto !important;
+  }
+
+  .trap-slots-v2 .trap-card-empty,
+  .trap-slots-v2 .trap-card-back,
+  .trap-slots-v2 .trap-card-own,
+  .played-zone-v2 {
+    min-height: 78px !important;
+  }
+}
