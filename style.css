@@ -6061,3 +6061,44 @@ body {
     min-height: 78px !important;
   }
 }
+
+/* =========================================================
+   全スマホ1画面フィット（自動スケーリング＆中央配置）
+========================================================= */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* バトル画面を基準幅412pxで組み、端末サイズに合わせて中央へ自動縮小 */
+#battle-screen {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 412px !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex-direction: column;
+  overflow: visible !important;
+  transform-origin: center center !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+.battle-header,
+.participant-panel,
+.arena.arena-v2,
+.hand-area {
+  flex-shrink: 0 !important;
+}
+
+.arena.arena-v2 {
+  overflow: visible !important;
+  height: auto !important;
+}

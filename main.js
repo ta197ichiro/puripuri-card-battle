@@ -1069,6 +1069,28 @@ const sound = {
     textEl.textContent = trait.text;
   }
 
+  //fit battle screen to viewport without scrolling
+    let fitFrameId = null;
+    function fitBattleScreen() {
+    const battleScreen = document.getElementById("battle-screen");
+    if (!battleScreen || getComputedStyle(battleScreen).display === "none") return;
+
+    if (fitFrameId) cancelAnimationFrame(fitFrameId);
+    fitFrameId = requestAnimationFrame(() => {
+        battleScreen.style.transform = "translate(-50%, -50%) scale(1)";
+        const naturalWidth = battleScreen.offsetWidth || 412;
+        const naturalHeight = battleScreen.offsetHeight || 760;
+
+        const viewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+        const scaleX = (viewportWidth - 4) / naturalWidth;
+        const scaleY = (viewportHeight - 4) / naturalHeight;
+        const fitScale = Math.min(1, scaleX, scaleY);
+
+        battleScreen.style.transform = `translate(-50%, -50%) scale(${fitScale})`;
+    });
+    }
   function render() {
     const player = state.player;
     const cpu = state.cpu;
@@ -1251,6 +1273,7 @@ const sound = {
       div.onclick = () => openCardModal(idx);
       handEl.appendChild(div);
     });
+    fitBattleScreen();
   }
   
   function renderAvatar(el, leader) {
@@ -2069,6 +2092,13 @@ const sound = {
     if (retryBtn) {
       retryBtn.onclick = () => location.reload();
     }
+    //refit battle screen on resize or mobile toolbar toggle
+    window.addEventListener("resize", fitBattleScreen);
+    window.addEventListener("orientationchange", fitBattleScreen);
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", fitBattleScreen);
+    }
+
   }
   
   //initialize on dom ready
