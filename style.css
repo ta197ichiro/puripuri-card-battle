@@ -6102,3 +6102,422 @@ body {
   overflow: visible !important;
   height: auto !important;
 }
+
+/* =========================================================
+   状態異常バッジ（病み期・あめんぼ化・二日酔い）
+========================================================= */
+.status-effect-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.56rem;
+    font-weight: 900;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    color: #fffbeb;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+  
+  .status-pill.is-yamiki {
+    background: linear-gradient(180deg, #581c87 0%, #2e1065 100%);
+    border: 1px solid #d8b4fe;
+  }
+  
+  .status-pill.is-amenbo {
+    background: linear-gradient(180deg, #ea580c 0%, #9a3412 100%);
+    border: 1px solid #fed7aa;
+  }
+  
+  .status-pill.is-hangover {
+    background: linear-gradient(180deg, #a16207 0%, #713f12 100%);
+    border: 1px solid #fef08a;
+  }
+
+  /* =========================================================
+   相手手札の選択破棄モーダル（なんでもスプラ換算）
+========================================================= */
+#discard-pick-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8, 12, 10, 0.8);
+    padding: 16px;
+    box-sizing: border-box;
+  }
+  
+  .discard-pick-sheet {
+    width: 100%;
+    max-width: 360px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #1b3629 0%, #10241b 100%);
+    border: 3px solid #6b3b16;
+    box-shadow: 0 0 0 2px #d9b36c, 0 12px 30px rgba(0, 0, 0, 0.8);
+    color: #fffbeb;
+  }
+  
+  .discard-pick-header {
+    font-size: 0.9rem;
+    font-weight: 900;
+    text-align: center;
+    color: #fde68a;
+  }
+  
+  .discard-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+  
+  .discard-pick-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #f8f0dc 0%, #e7d8b8 100%);
+    border: 2px solid #8c5a2b;
+    color: #2c1a0e;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  }
+  
+  .discard-pick-card.is-selected {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 2px #fca5a5, 0 0 12px rgba(239, 68, 68, 0.7);
+    transform: translateY(-2px);
+  }
+  
+  .discard-pick-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.65rem;
+    font-weight: 800;
+  }
+  
+  .discard-pick-cost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #b45309;
+    color: #fffbeb;
+  }
+  
+  .discard-pick-art {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+  
+  .discard-pick-art img {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  
+  .discard-pick-name {
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.2;
+  }
+  
+  .discard-pick-short {
+    font-size: 0.62rem;
+    color: #5c3a21;
+    text-align: center;
+    line-height: 1.2;
+  }
+  
+  .discard-pick-confirm {
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid #f6d365;
+    background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+    color: #fffbeb;
+    font-size: 0.85rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  
+  .discard-pick-confirm:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* =========================================================
+   状態異常付与 ＆ 二日酔い失敗エフェクト
+========================================================= */
+.status-effect-toast {
+    position: fixed;
+    top: 44%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.82);
+    z-index: 1300;
+    min-width: 240px;
+    max-width: 330px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78);
+  }
+  
+  .status-effect-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  
+  .status-toast-title {
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #fffbeb;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+  }
+  
+  .status-toast-sub {
+    margin-top: 3px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fef3c7;
+    line-height: 1.3;
+  }
+  
+  /* 病み期（紫） */
+  .status-effect-toast.theme-yamiki {
+    background: linear-gradient(180deg, rgba(88, 28, 135, 0.96) 0%, rgba(46, 16, 101, 0.98) 100%);
+    border: 2px solid #d8b4fe;
+    box-shadow: 0 0 22px rgba(168, 85, 247, 0.75), 0 10px 28px rgba(0, 0, 0, 0.8);
+  }
+  
+  /* あめんぼ化（オレンジ） */
+  .status-effect-toast.theme-amenbo {
+    background: linear-gradient(180deg, rgba(234, 88, 12, 0.96) 0%, rgba(154, 52, 18, 0.98) 100%);
+    border: 2px solid #fed7aa;
+    box-shadow: 0 0 22px rgba(251, 146, 60, 0.8), 0 10px 28px rgba(0, 0, 0, 0.8);
+  }
+  
+  /* 二日酔い付与（黄土） */
+  .status-effect-toast.theme-hangover {
+    background: linear-gradient(180deg, rgba(161, 98, 7, 0.96) 0%, rgba(113, 63, 18, 0.98) 100%);
+    border: 2px solid #fef08a;
+    box-shadow: 0 0 22px rgba(234, 179, 8, 0.75), 0 10px 28px rgba(0, 0, 0, 0.8);
+  }
+  
+  /* 二日酔い失敗（赤×黄＋ふらつき） */
+  .status-effect-toast.theme-hangover-fail {
+    background: linear-gradient(180deg, rgba(185, 28, 28, 0.97) 0%, rgba(127, 29, 29, 0.99) 100%);
+    border: 2.5px solid #fde047;
+    box-shadow: 0 0 26px rgba(239, 68, 68, 0.85), 0 10px 30px rgba(0, 0, 0, 0.85);
+  }
+  
+  .status-effect-toast.theme-hangover-fail.is-visible {
+    animation: drunkToastShake 0.45s ease-in-out;
+  }
+  
+  @keyframes drunkToastShake {
+    0%   { transform: translate(-50%, -50%) rotate(0deg) scale(0.9); }
+    20%  { transform: translate(-54%, -50%) rotate(-4deg) scale(1.04); }
+    40%  { transform: translate(-46%, -50%) rotate(4deg) scale(1.04); }
+    60%  { transform: translate(-52%, -50%) rotate(-2.5deg) scale(1.02); }
+    80%  { transform: translate(-48%, -50%) rotate(2deg) scale(1); }
+    100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  }
+  
+  /* パネル発光・ふらつきアニメーション */
+  @keyframes statusPulseYamiki {
+    0%, 100% { box-shadow: none; }
+    40% { box-shadow: 0 0 22px 6px rgba(168, 85, 247, 0.85); }
+  }
+  @keyframes statusPulseAmenbo {
+    0%, 100% { box-shadow: none; }
+    40% { box-shadow: 0 0 22px 6px rgba(251, 146, 60, 0.9); }
+  }
+  @keyframes statusPulseHangover {
+    0%, 100% { transform: rotate(0deg); box-shadow: none; }
+    25% { transform: rotate(-2deg); box-shadow: 0 0 20px 5px rgba(234, 179, 8, 0.85); }
+    65% { transform: rotate(2deg); box-shadow: 0 0 20px 5px rgba(234, 179, 8, 0.85); }
+  }
+  @keyframes drunkWobble {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-6px) rotate(-2.5deg); }
+    45% { transform: translateX(6px) rotate(2.5deg); }
+    70% { transform: translateX(-4px) rotate(-1.5deg); }
+    85% { transform: translateX(3px) rotate(1deg); }
+  }
+  
+  .status-pulse-yamiki { animation: statusPulseYamiki 0.7s ease; }
+  .status-pulse-amenbo { animation: statusPulseAmenbo 0.7s ease; }
+  .status-pulse-hangover { animation: statusPulseHangover 0.75s ease; }
+  .drunk-wobble { animation: drunkWobble 0.55s ease; }
+  
+  /* 状態異常ポップアップ色 */
+  .float-popup.popup-status-yamiki { color: #e9d5ff; text-shadow: 0 0 8px #9333ea, 0 2px 3px #000; }
+  .float-popup.popup-status-amenbo { color: #ffedd5; text-shadow: 0 0 8px #ea580c, 0 2px 3px #000; }
+  .float-popup.popup-status-hangover { color: #fef08a; text-shadow: 0 0 8px #ca8a04, 0 2px 3px #000; }
+  
+  /* 二日酔いで失敗した手札カードのスタンプ */
+  .card.hangover-failed {
+    position: relative;
+    filter: grayscale(0.55) brightness(0.75);
+  }
+  
+  .hangover-fail-stamp {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-14deg);
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(185, 28, 28, 0.92);
+    border: 1.5px solid #fde047;
+    color: #fffbeb;
+    font-size: 0.66rem;
+    font-weight: 900;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    z-index: 5;
+  }
+
+  /* =========================================================
+   カードドロー時の軽い演出（プレイヤー＆CPU）
+========================================================= */
+@keyframes cardDrawSlideIn {
+    0% {
+      opacity: 0;
+      transform: translate(28px, -22px) rotate(calc(var(--fan-angle, 0deg) + 8deg)) scale(0.86);
+      filter: brightness(1.35);
+    }
+    70% {
+      opacity: 1;
+      transform: translate(-2px, calc(var(--fan-y, 0px) - 4px)) rotate(var(--fan-angle, 0deg)) scale(1.03);
+      filter: brightness(1.1);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(0, var(--fan-y, 0px)) rotate(var(--fan-angle, 0deg)) scale(1);
+      filter: brightness(1);
+    }
+  }
+  
+  .card.card-v3.just-drawn {
+    animation: cardDrawSlideIn 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.05) backwards;
+  }
+  
+  @keyframes cpuCardDrawPop {
+    0% {
+      opacity: 0.3;
+      margin-top: -12px;
+      filter: brightness(1.4);
+    }
+    65% {
+      opacity: 1;
+      margin-top: 2px;
+      filter: brightness(1.1);
+    }
+    100% {
+      opacity: 1;
+      margin-top: 0;
+      filter: brightness(1);
+    }
+  }
+  
+  .cpu-back-card.cpu-just-drawn {
+    animation: cpuCardDrawPop 0.32s ease-out backwards;
+  }
+
+  /* =========================================================
+   たいが25枚到達時（完全覚醒）専用カットイン強調演出
+========================================================= */
+#cutin.cutin-taiga-max .cutin-box {
+    border: 3px solid #fde047;
+    background: linear-gradient(135deg, rgba(120, 53, 15, 0.96) 0%, rgba(180, 83, 9, 0.96) 50%, rgba(88, 28, 135, 0.96) 100%);
+    box-shadow: 0 0 36px rgba(250, 204, 21, 0.9), 0 0 64px rgba(245, 158, 11, 0.65);
+    animation: taigaMaxPulse 0.6s ease-in-out infinite alternate;
+  }
+  
+  #cutin.cutin-taiga-max #cutin-label {
+    color: #fef08a;
+    text-shadow: 0 0 12px #f59e0b, 0 2px 4px #000;
+  }
+  
+  @keyframes taigaMaxPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.03); }
+  }
+
+  /* =========================================================
+   うづちゃ「APEX最強」3択モーダル
+========================================================= */
+.uzucha-choice-sheet {
+    max-width: 340px;
+  }
+  
+  .uzucha-choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  
+  .uzucha-choice-btn {
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 2px solid #b48a4e;
+    background: linear-gradient(180deg, #243b2f 0%, #182920 100%);
+    color: #f8f3e6;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  
+  .uzucha-choice-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #fde047;
+  }
+  
+  .uzucha-choice-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  
+  .uzucha-choice-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fef08a;
+    margin-bottom: 3px;
+  }
+  
+  .uzucha-choice-sub {
+    font-size: 11px;
+    color: #d6dfd8;
+  }
