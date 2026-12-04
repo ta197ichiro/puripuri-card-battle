@@ -141,7 +141,9 @@ const sound = {
         yamiki: false,
         amenbo: 0,
         hangover: null
-      }
+      },
+      turnAllCostMinus: 0,
+      nextTurnHangover: false,
     };
   }
 
@@ -431,15 +433,16 @@ function drawCards(who, count) {
     ) {
       cost = Math.max(1, cost - 1);
     }
+    //chacha ultimate: reduce all card costs by 1 this turn (min 0, stacks with field)
+    if (actor && actor.turnAllCostMinus > 0 && state.current === who) {
+        cost = Math.max(0, cost - actor.turnAllCostMinus);
+      }
     return cost;
   }
 
   function getAttackBonus(who) {
     const actor = state[who];
     let bonus = actor.turnAttackBonus || 0;
-    if (actor.leader.id === "kyabana" && actor.awakened) {
-      bonus += 2;
-    }
     if (state.field?.fieldEffect === "damagePlus2") {
       bonus += 2;
     }
@@ -637,6 +640,7 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     actor.cardsPlayedThisTurn = 0;
     actor.attacksThisTurn = 0;
     actor.turnAttackBonus = 0;
+    actor.turnAllCostMinus = 0;
     actor.nextCardCostMinus = 0;
     actor.doubleNextLowCost = false;
     actor.doubleDamageThisTurn = false;
@@ -731,6 +735,13 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
         forcedDogeza = true;
       }
     }
+
+    //renzan ultimate: inflict hangover on the next own turn
+    if (actor.nextTurnHangover && !state.over) {
+        actor.nextTurnHangover = false;
+        applyStatus(who, "hangover");
+        await waitStatusToast();
+      }
   
     render();
   
@@ -784,6 +795,8 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
   function endTurn() {
     if (state.over) return;
     const actor = state[state.current];
+    actor.turnAllCostMinus = 0;
+    actor.turnAttackBonus = 0;
   
     //decrement status durations at end of active player's turn
     if (actor.statuses.amenbo > 0) {
@@ -802,58 +815,85 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
   }
   
   //trap trigger handler
+  //trap trigger handler
   async function checkOppTraps(oppKey, triggerType, context = {}) {
     const opp = state[oppKey];
     const actorKey = oppKey === "player" ? "cpu" : "player";
     const actor = state[actorKey];
-  
+
     const idx = opp.traps.findIndex(trapItem => {
       if (trapItem.trigger === triggerType) return true;
       if (trapItem.trigger === "onHealOrStatus" && (triggerType === "onHeal" || triggerType === "onStatusInflict")) return true;
       return false;
     });
     if (idx === -1) return { cancelled: false, halved: false };
-  
+
     const trap = opp.traps.splice(idx, 1)[0];
     state.discard.push(trap);
     sound.playSe("trap");
-  
+    render();
+
+    //prepare cut-in subtitle before showing cut-in
+    const mirrorDraw = context.drawAmount || 1;
+    const mirrorHeal = context.healAmount || 2;
+    const subMsgMap = {
+      trap_naniwo: `相手のドローに反応！同じ${mirrorDraw}枚を引いた！`,
+      trap_keiken: "次のターンのマナ+2！",
+      trap_hontoni: `共感してHPを${mirrorHeal}回復！`,
+      trap_akachan: "シールドを4獲得！",
+      trap_yumechi: "次のターン開始時にマナ+1＆追加1ドロー！",
+      trap_suzuro: "2回目の攻撃に反応！カードを2枚引いた！",
+      trap_naninani: "1枚ドロー＆相手に2ダメージ！",
+      trap_kaisan: "フィールドを即破壊＆2ダメージ！",
+      trap_taiyaki: "伏せたトラップを即破壊＆2ダメージ！",
+      trap_doshitan: "1枚ドロー＆次のターンマナ+1！",
+      trap_hiroshima: "広島焼き呼びに激怒！反撃4ダメージ！",
+      trap_yousei: "ダメージ半減＆HP+3！",
+      trap_oten: "2枚目のカードに反応！3ダメージ！",
+      trap_nankashita: "ダメージ半減＆シールド+3！",
+      trap_shogai: "攻撃を無効化し、反撃3ダメージ！",
+      trap_babubabu: "シールドを破壊＆3ダメージ！",
+      trap_horror: "5ダメージ以上の攻撃を完全無効化！",
+      trap_btype: "ブチギレてお互いに4ダメージ！",
+      trap_ryunen: "相手の次ターンマナを半分（切り上げ）にする！",
+      trap_flying: "スローモーション回避！攻撃無効＆1ドロー！",
+      trap_yamemashou: "ダメージ半減＆相手に「病み期」を付与！"
+    };
+    const subMsg = subMsgMap[trap.id] || trap.short;
+
+    //wait for trap cut-in to finish before applying effects
+    await showCutin("TRAP ACTIVATED!", trap.name, subMsg, trap.image);
+    if (state.over) return { cancelled: true, halved: false };
+
+    addLog(`トラップ「${trap.name}」発動！${subMsg}`, "trap");
+    setTicker(`🪤 ${trap.name} 発動！`);
+
     let result = { cancelled: false, halved: false };
-    let subMsg = trap.short;
     const pendingStatuses = [];
-  
+
     switch (trap.id) {
-      case "trap_naniwo": {
-        const mirrorDraw = context.drawAmount || 1;
+      case "trap_naniwo":
         drawCards(oppKey, mirrorDraw);
-        subMsg = `相手のドローに反応！同じ${mirrorDraw}枚を引いた！`;
         break;
-      }
       case "trap_keiken":
         opp.nextTurnManaBonus += 2;
-        subMsg = "次のターンのマナ+2！";
         break;
       case "trap_hontoni":
-        healActor(oppKey, context.healAmount || 2, false);
-        subMsg = `共感してHPを${context.healAmount || 2}回復！`;
+        healActor(oppKey, mirrorHeal, false);
         break;
       case "trap_akachan":
         addShield(oppKey, 4);
-        subMsg = "シールドを4獲得！";
         break;
       case "trap_yumechi":
         opp.nextTurnManaBonus += 1;
         opp.nextTurnDrawBonus += 1;
-        subMsg = "次のターン開始時にマナ+1＆追加1ドロー！";
         break;
       case "trap_suzuro":
         drawCards(oppKey, 2);
-        subMsg = "2回目の攻撃に反応！カードを2枚引いた！";
         break;
       case "trap_naninani":
         drawCards(oppKey, 1);
         await dealDamage(actorKey, 2, false);
-        subMsg = "1枚ドロー＆相手に2ダメージ！";
         break;
       case "trap_kaisan":
         if (state.field) {
@@ -861,78 +901,61 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
           state.field = null;
         }
         await dealDamage(actorKey, 2, false);
-        subMsg = "フィールドを即破壊＆2ダメージ！";
         break;
       case "trap_taiyaki":
         if (actor.traps.length > 0) {
           state.discard.push(actor.traps.pop());
         }
         await dealDamage(actorKey, 2, false);
-        subMsg = "伏せたトラップを即破壊＆2ダメージ！";
         break;
       case "trap_doshitan":
         drawCards(oppKey, 1);
         opp.nextTurnManaBonus += 1;
-        subMsg = "1枚ドロー＆次のターンマナ+1！";
         break;
       case "trap_hiroshima":
         await dealDamage(actorKey, 4, false);
-        subMsg = "広島焼き呼びに激怒！反撃4ダメージ！";
         break;
       case "trap_yousei":
         result.halved = true;
         healActor(oppKey, 3, false);
-        subMsg = "ダメージ半減＆HP+3！";
         break;
       case "trap_oten":
         await dealDamage(actorKey, 3, false);
-        subMsg = "2枚目のカードに反応！3ダメージ！";
         break;
       case "trap_nankashita":
         result.halved = true;
         addShield(oppKey, 3);
-        subMsg = "ダメージ半減＆シールド+3！";
         break;
       case "trap_shogai":
         result.cancelled = true;
         await dealDamage(actorKey, 3, false);
-        subMsg = "攻撃を無効化し、反撃3ダメージ！";
         break;
       case "trap_babubabu":
         actor.shield = 0;
         await dealDamage(actorKey, 3, false);
-        subMsg = "シールドを破壊＆3ダメージ！";
         break;
       case "trap_horror":
         result.cancelled = true;
-        subMsg = "5ダメージ以上の攻撃を完全無効化！";
         break;
       case "trap_btype":
         await dealDamage(actorKey, 4, false);
-        await dealDamage(oppKey, 4, false);
-        subMsg = "ブチギレてお互いに4ダメージ！";
+        if (!state.over) await dealDamage(oppKey, 4, false);
         break;
       case "trap_ryunen":
         actor.nextTurnManaHalved = true;
-        subMsg = "相手の次ターンマナを半分（切り上げ）にする！";
         break;
       case "trap_flying":
         result.cancelled = true;
         drawCards(oppKey, 1);
-        subMsg = "スローモーション回避！攻撃無効＆1ドロー！";
         break;
       case "trap_yamemashou":
         result.halved = true;
         pendingStatuses.push({ targetKey: actorKey, statusType: "yamiki" });
-        subMsg = "ダメージ半減＆相手に「病み期」を付与！";
         break;
     }
-  
-    await showCutin("TRAP ACTIVATED!", trap.name, subMsg, trap.image);
-    addLog(`トラップ「${trap.name}」発動！${subMsg}`, "trap");
-    setTicker(`🪤 ${trap.name} 発動！`);
 
-    //apply trap-inflicted statuses after the trap cut-in finishes
+    render();
+
     for (const item of pendingStatuses) {
       if (state.over) break;
       applyStatus(item.targetKey, item.statusType);
@@ -1220,6 +1243,104 @@ function openSelfDiscardModal(ownHand, maxCount) {
           }
         }
         return;
+      }
+
+      //look at top 5 cards of deck, pick 1 to hand, shuffle rest back
+    if (eff.scryDeckTop5Pick1 && !state.over) {
+        if (state.deck.length < 5 && state.discard.length > 0) {
+          state.deck = shuffle([...state.discard, ...state.deck]);
+          state.discard = [];
+          addLog("山札が少ないため、捨て札をシャッフルして補充しました。", "system");
+        }
+        const peekCount = Math.min(5, state.deck.length);
+        const candidates = [];
+        for (let peekIdx = 0; peekIdx < peekCount; peekIdx++) {
+          candidates.push(state.deck.pop());
+        }
+  
+        if (candidates.length === 0) {
+          addLog("山札にカードがないためサーチできなかった！", "system");
+        } else {
+          let chosenIdx = 0;
+          if (who === "player") {
+            chosenIdx = await openDeckScryModal(candidates);
+          } else {
+            //cpu prefers tansansui if hungover, otherwise highest cost card
+            const cureIdx = actor.statuses.hangover
+              ? candidates.findIndex(c => isTansansuiCard(c))
+              : -1;
+            if (cureIdx !== -1) {
+              chosenIdx = cureIdx;
+            } else {
+              let bestCost = -1;
+              candidates.forEach((c, idx) => {
+                const cCost = getCardCost("cpu", c);
+                if (cCost > bestCost) {
+                  bestCost = cCost;
+                  chosenIdx = idx;
+                }
+              });
+            }
+          }
+  
+          const pickedCard = candidates.splice(chosenIdx, 1)[0];
+          state.deck.push(...candidates);
+          state.deck = shuffle(state.deck);
+  
+          if (pickedCard) {
+            if (actor.hand.length < getMaxHand(actor)) {
+              actor.hand.push(pickedCard);
+              sound.playSe("play");
+              if (who === "player") {
+                recentPlayerDrawn.set(pickedCard.uid, 0);
+                setTimeout(() => recentPlayerDrawn.delete(pickedCard.uid), 650);
+                addLog(`山札から「${pickedCard.name}」を手札に加えた！`, who);
+              } else {
+                cpuJustDrew = true;
+                clearTimeout(cpuDrawTimer);
+                cpuDrawTimer = setTimeout(() => { cpuJustDrew = false; }, 500);
+                addLog("CPUは山札の上から5枚を見て1枚手札に加えた！", who);
+              }
+              if (!state.over) {
+                await checkOppTraps(oppKey, "onActionDraw", { drawAmount: 1 });
+                if (!state.over) await checkOppTraps(oppKey, "onDraw");
+              }
+            } else {
+              state.discard.push(pickedCard);
+              addLog(`${actor.leader.name}の手札が満杯のため「${pickedCard.name}」は破棄された。`, who);
+            }
+          }
+        }
+      }
+  
+      //copy all own statuses to opponent; if none, draw 1 and deal 2 damage
+      if (eff.copySelfStatusesOrDrawDmg && !state.over) {
+        const ownStatuses = [];
+        if (actor.statuses.yamiki) ownStatuses.push("yamiki");
+        if (actor.statuses.amenbo > 0) ownStatuses.push("amenbo");
+        if (actor.statuses.hangover) ownStatuses.push("hangover");
+  
+        if (ownStatuses.length > 0) {
+          addLog(`${who === "player" ? "あなた" : "CPU"}は自分の状態異常を相手にコピーした！`, who);
+          for (const st of ownStatuses) {
+            if (state.over) break;
+            applyStatus(oppKey, st);
+            await waitStatusToast();
+          }
+          if (!state.over) {
+            await checkOppTraps(oppKey, "onStatusInflict");
+          }
+        } else {
+          const drawn = drawCards(who, 1);
+          addLog("自分に状態異常がないため、1枚ドロー＆相手に2ダメージ！", who);
+          if (drawn > 0 && !state.over) {
+            await checkOppTraps(oppKey, "onActionDraw", { drawAmount: drawn });
+            if (!state.over) await checkOppTraps(oppKey, "onDraw");
+          }
+          if (!state.over) {
+            await dealDamage(oppKey, actor.doubleDamageThisTurn ? 4 : 2, false);
+          }
+        }
       }
   
     //absorb board (field + opponent traps)
@@ -1857,12 +1978,13 @@ function openSelfDiscardModal(ownHand, maxCount) {
           break;
         }
   
-        case "chacha":
-          drawCards(who, 2);
-          actor.mana += 2;
-          await dealDamage(oppKey, actor.doubleDamageThisTurn ? 4 : 2, false);
-          addLog("ちゃちゃの「どぱーーーー」発動！2ドロー＆マナ+2＆2ダメージ！", who);
-          break;
+        case "chacha": {
+            drawCards(who, 3);
+            actor.mana += 3;
+            actor.turnAllCostMinus += 1;
+            addLog("ちゃちゃの「どぱーーーー」発動！3ドロー＆マナ+3＆このターン全カードコスト-1！", who);
+            break;
+          }
   
         case "amenbo": {
           const highHp = actor.hp >= 10;
@@ -1888,11 +2010,17 @@ function openSelfDiscardModal(ownHand, maxCount) {
           break;
         }
   
-        case "kyabana":
-          actor.awakened = true;
-          await dealDamage(oppKey, actor.doubleDamageThisTurn ? 8 : 4, false);
-          addLog("キャバナが2mの妖精に覚醒！4ダメージ＆以降ずっと攻撃+2！", who);
-          break;
+        case "kyabana": {
+            clearStatus(who, "yamiki", leader.skillName);
+            clearStatus(who, "amenbo", leader.skillName);
+            clearStatus(who, "hangover", leader.skillName);
+            healActor(who, 7, false);
+            drawCards(who, 2);
+            actor.turnAttackBonus += 3;
+            addLog("キャバナの「キャバナ本気出すわ！」発動！状態異常全回復・HP+7・2ドロー・4ダメージ＆このターン攻撃+3！", who);
+            await dealDamage(oppKey, actor.doubleDamageThisTurn ? 8 : 4, false);
+            break;
+          }
   
         case "horumon":
           //horumon is now passive
@@ -1941,12 +2069,15 @@ function openSelfDiscardModal(ownHand, maxCount) {
           break;
         }
   
-        case "renzan":
-          await dealDamage(oppKey, actor.doubleDamageThisTurn ? 12 : 6, false);
-          actor.mana = actor.maxMana;
-          if (!state.over) await dealDamage(who, 3, false);
-          addLog("連山の必殺技「人生」発動！6ダメージ＆マナ全回復（自傷3）！", who);
-          break;
+        case "renzan": {
+            addLog("連山の必殺技「人生」発動！6ダメージ＆マナ全回復（次ターン二日酔い）！", who);
+            await dealDamage(oppKey, actor.doubleDamageThisTurn ? 12 : 6, false);
+            if (!state.over) {
+              actor.mana = actor.maxMana;
+              actor.nextTurnHangover = true;
+            }
+            break;
+          }
   
         case "ruika": {
           if (actor.kurotoMode) {
@@ -2167,15 +2298,15 @@ async function tryRuikaRevive(targetKey) {
     if (leader.id === "aoya") {
         return { kind: "demerit", text: "相手が病み期になると自分も病み期" };
       }
-      if (leader.id === "uzucha" || leader.maxHand) {
+      if (leader.id === "uzucha") {
         return { kind: "demerit", text: `手札上限${leader.maxHand || 6}枚` };
+      }
+      if (leader.id === "kyabana") {
+        return { kind: "merit", text: `手札上限${leader.maxHand || 8}枚` };
       }
     if (leader.id === "chacha" || leader.maxManaBonus > 0) {
       const cap = GAME_CONFIG.baseMaxMana + (leader.maxManaBonus || 0);
       return { kind: "merit", text: `最大マナ上限${cap}` };
-    }
-    if (leader.id === "kyabana" || leader.initialHandBonus > 0) {
-      return { kind: "merit", text: `初期手札+${leader.initialHandBonus || 1}` };
     }
     if (leader.id === "horumon") {
         return { kind: "merit", text: "最初から最大マナ8" };
@@ -2569,7 +2700,7 @@ async function tryRuikaRevive(targetKey) {
       if (leader.id === "ruika") {
         hintText = `【常時発動】コンティニュー：${player.ruikaRevived ? "使用済み" : "未使用"}`;
       } else if (leader.id === "taiga") {
-        const bonus = state.discard.length >= 20 ? 2 : state.discard.length >= 10 ? 1 : 0;
+        const bonus = getTaigaAttackBonus(player); //openLeaderModal側は actor
         hintText = `【常時発動】現在の攻撃ボーナス：+${bonus}（捨札 ${state.discard.length} 枚）`;
       } else {
         hintText = "【常時発動】条件を満たすと自動で効果が発揮されます";
@@ -2928,7 +3059,6 @@ function openLeaderModal(who) {
     let statusText = "";
     if (leader.skillType === "ultimate") {
       statusText = actor.skillUsesLeft > 0 ? `必殺技：残り ${actor.skillUsesLeft} 回` : "必殺技：使用済み";
-      if (leader.id === "kyabana" && actor.awakened) statusText += "（2m覚醒中：攻撃+2）";
     } else if (leader.skillType === "heroPower") {
       statusText = actor.skillUsedThisTurn ? "このターン：使用済み" : "このターン：使用可能";
     } else if (leader.id === "ruika") {
@@ -3491,6 +3621,92 @@ function openUzuchaChoiceModal(oppHandLen) {
         };
         listEl.appendChild(btn);
       });
+    });
+  }
+
+  //choose 1 card from top 5 of deck
+function openDeckScryModal(candidates) {
+    return new Promise(resolve => {
+      if (!candidates || candidates.length === 0) {
+        resolve(0);
+        return;
+      }
+  
+      let modal = document.getElementById("discard-pick-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "discard-pick-modal";
+        modal.innerHTML = `
+          <div class="discard-pick-sheet">
+            <div class="discard-pick-header">
+              <span id="discard-pick-title">選択</span>
+            </div>
+            <div id="discard-pick-grid" class="discard-pick-grid"></div>
+            <button type="button" id="discard-pick-confirm" class="discard-pick-confirm" disabled>決定</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      } else if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+  
+      modal.style.position = "fixed";
+      modal.style.inset = "0";
+      modal.style.zIndex = "9999";
+      modal.style.alignItems = "center";
+      modal.style.justifyContent = "center";
+      modal.style.background = "rgba(8, 12, 10, 0.82)";
+  
+      const titleEl = document.getElementById("discard-pick-title");
+      const gridEl = document.getElementById("discard-pick-grid");
+      const confirmBtn = document.getElementById("discard-pick-confirm");
+      let chosenIdx = -1;
+  
+      function updateUi() {
+        titleEl.textContent = `山札の上から${candidates.length}枚：手札に加える1枚を選択`;
+        confirmBtn.disabled = chosenIdx === -1;
+        confirmBtn.textContent = chosenIdx === -1 ? "カードを1枚選択してください" : "選択したカードを手札に加える";
+      }
+  
+      gridEl.innerHTML = "";
+      const typeMap = { action: "アクション", trap: "トラップ", field: "フィールド" };
+  
+      candidates.forEach((cardItem, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "discard-pick-card";
+        const artHtml = cardItem.image
+          ? `<img src="${cardItem.image}" alt="${cardItem.name}" />`
+          : (cardItem.emoji || "🃏");
+  
+        btn.innerHTML = `
+          <div class="discard-pick-top">
+            <span class="discard-pick-cost">${cardItem.cost}</span>
+            <span class="discard-pick-type">${typeMap[cardItem.type] || ""}</span>
+          </div>
+          <div class="discard-pick-art">${artHtml}</div>
+          <div class="discard-pick-name">${cardItem.name}</div>
+          <div class="discard-pick-short">${cardItem.short || ""}</div>
+        `;
+  
+        btn.onclick = () => {
+          chosenIdx = idx;
+          gridEl.querySelectorAll(".discard-pick-card").forEach((cardBtn, btnIdx) => {
+            cardBtn.classList.toggle("is-selected", btnIdx === chosenIdx);
+          });
+          updateUi();
+        };
+        gridEl.appendChild(btn);
+      });
+  
+      confirmBtn.onclick = () => {
+        if (chosenIdx === -1) return;
+        modal.style.display = "none";
+        resolve(chosenIdx);
+      };
+  
+      updateUi();
+      modal.style.display = "flex";
     });
   }
 

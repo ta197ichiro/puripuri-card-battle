@@ -24,7 +24,7 @@ const GAME_CONFIG = {
       {
         id: "fire",
         name: "ファイアー",
-        role: "理事長 / 創設者",
+        role: "理事長 / 鯖創設者",
         hp: 25,
         emoji: "🔥",
         image: "images/faia.png",
@@ -35,26 +35,26 @@ const GAME_CONFIG = {
         skillName: "数を打つ",
         desc: "【毎ターン1回 / 2マナ】1ダメージを3〜4回（相手が状態異常なら+1回）与える。バフ・場・あめんぼ化は1発目に加算。"
       },
-    {
-      id: "chacha",
-      name: "ちゃちゃ",
-      role: "OG / ドパガキ",
-      hp: 22,
-      emoji: "🦈",
-      image: "images/chacha.png",
-      skillType: "ultimate",
-      badge: "必殺技",
-      badgeClass: "badge-ult",
-      skillCost: 0,
-      maxUses: 1,
-      maxManaBonus: 1,
-      skillName: "どぱーーーー",
-      desc: "【試合中1回 / 0マナ】2枚ドロー＋マナ+2＋相手に2ダメージ。"
-    },
+      {
+        id: "chacha",
+        name: "ちゃちゃ",
+        role: "精神年齢5歳児 / ドパガキ",
+        hp: 22,
+        emoji: "⚡",
+        image: "images/chacha.png",
+        maxManaBonus: 1,
+        skillType: "ultimate",
+        badge: "必殺技",
+        badgeClass: "badge-ult",
+        skillCost: 0,
+        maxUses: 1,
+        skillName: "どぱーーーー",
+        desc: "【試合中1回 / 0マナ】3枚ドロー＆マナ+3。さらにこのターン中、自分が使う全カードのコストを-1（下限0）。"
+      },
     {
         id: "taiga",
         name: "たいが",
-        role: "企画担当 / 名言メイカー",
+        role: "企画担当 / 鯖で一番のまとも枠",
         hp: 25,
         emoji: "🎤",
         image: "images/taiga.png",
@@ -79,26 +79,26 @@ const GAME_CONFIG = {
         skillName: "でかいケツで解決！",
         desc: "【毎ターン1回 / 3マナ】HP10以上：シールド+3＆相手にあめんぼ化現象を付与。HP10未満：シールド+5。"
       },
-    {
-      id: "kyabana",
-      name: "キャバナ",
-      role: "妖精さん（142cm⇔2m）",
-      hp: 20,
-      emoji: "🧚",
-      image: "images/kyabana.png",
-      skillType: "ultimate",
-      badge: "必殺技",
-      badgeClass: "badge-ult",
-      skillCost: 0,
-      maxUses: 1,
-      initialHandBonus: 1,
-      skillName: "キャバナ本気出すわ！",
-      desc: "【試合中1回 / 0マナ】2mの妖精に覚醒！相手に4ダメージ＆以降ずっと攻撃+2。"
-    },
+      {
+        id: "kyabana",
+        name: "キャバナ",
+        role: "妖精さん / ニート志望",
+        hp: 20,
+        emoji: "🧚",
+        image: "images/kyabana.png",
+        maxHand: 8,
+        skillType: "ultimate",
+        badge: "必殺技",
+        badgeClass: "badge-ult",
+        skillCost: 0,
+        maxUses: 1,
+        skillName: "キャバナ本気出すわ！",
+        desc: "【試合中1回 / 0マナ】状態異常を全回復しHP+7＆2ドロー。相手に4ダメージ＆このターン攻撃カードのダメージ+3。"
+      },
     {
         id: "horumon",
         name: "ホルモン",
-        role: "歌最強 / マイペース",
+        role: "ボイコット / マイペース",
         hp: 25,
         emoji: "🎤",
         image: "images/horumon.png",
@@ -124,21 +124,21 @@ const GAME_CONFIG = {
         skillName: "APEX最強",
         desc: "【毎ターン1回 / 2マナ】相手に3択を迫る：①相手が4ダメ ②相手がランダム2枚捨て ③自分にシールド+4。"
       },
-    {
-      id: "renzan",
-      name: "連山",
-      role: "『人生』 / バイト三昧",
-      hp: 25,
-      emoji: "🍶",
-      image: "images/renzan.png",
-      skillType: "ultimate",
-      badge: "必殺技",
-      badgeClass: "badge-ult",
-      skillCost: 0,
-      maxUses: 1,
-      skillName: "人生",
-      desc: "【試合中1回 / 0マナ】相手に6ダメージ＋マナ全回復。ただし自分も3ダメージ受ける。"
-    },
+      {
+        id: "renzan",
+        name: "連山",
+        role: "人生 / ニート経験者",
+        hp: 25,
+        emoji: "🍜",
+        image: "images/renzan.png",
+        skillType: "ultimate",
+        badge: "必殺技",
+        badgeClass: "badge-ult",
+        skillCost: 0,
+        maxUses: 1,
+        skillName: "人生",
+        desc: "【試合中1回 / 0マナ】相手に6ダメージ＆自分のマナを最大値まで全回復。次の自分のターンに「二日酔い」になる。"
+      },
     {
         id: "ruika",
         name: "るいか",
@@ -174,67 +174,67 @@ const GAME_CONFIG = {
   const CARD_TEMPLATES = [
     //action cards (cost 1)
     {
-      id: "act_knife", name: "おもちゃのナイフ", type: "action", cost: 1, count: 2, emoji: "🔪", image: "",
+      id: "act_knife", name: "おもちゃのナイフ", type: "action", cost: 1, count: 2, emoji: "🔪", image: "images/おもちゃのナイフ.png",
       short: "3ダメージ", desc: "相手に3ダメージを与える。",
       flavor: "ちゃちゃがいつも振り回している。",
       effect: { damage: 3 }
     },
     {
-      id: "act_ramen_holic", name: "ラーメン屋ホリック", type: "action", cost: 1, count: 2, emoji: "🍜", image: "",
+      id: "act_ramen_holic", name: "ラーメン屋ホリック", type: "action", cost: 1, count: 2, emoji: "🍜", image: "images/ラーメン屋ホリック.png",
       short: "次ターンマナ+2", desc: "次の自分のターン開始時、マナが+2される。",
-      flavor: "バイト三昧の果てに行き着いた境地。",
+      flavor: "バイトし続けた連山の給料",
       effect: { nextTurnMana: 2 }
     },
     {
-      id: "act_atm", name: "みんなのATM", type: "action", cost: 1, count: 2, emoji: "🏧", image: "",
+      id: "act_atm", name: "みんなのATM", type: "action", cost: 1, count: 2, emoji: "🏧", image: "images/みんなのATM.png",
       short: "2枚ドロー", desc: "山札からカードを2枚引く。",
       flavor: "ファミの財布が開けばみんな笑顔。",
       effect: { draw: 2 }
     },
     {
-      id: "act_uzukun", name: "うづくんだよー", type: "action", cost: 1, count: 2, emoji: "🐢", image: "",
+      id: "act_uzukun", name: "うづくんだよー", type: "action", cost: 1, count: 2, emoji: "🐢", image: "images/うづくんだよー.png",
       short: "盾+2＆HP+2", desc: "自分にシールド+2、HPを2回復する。",
-      flavor: "メロいお兄さんの癒やしステータス。",
+      flavor: "メロいお兄さん(by連山)の癒やしステータス。",
       effect: { shield: 2, heal: 2 }
     },
     {
-      id: "act_kyabakyaba", name: "キャバキャバ", type: "action", cost: 1, count: 2, emoji: "✨", image: "",
+      id: "act_kyabakyaba", name: "ｷｬﾊﾞｷｬﾊﾞ", type: "action", cost: 1, count: 2, emoji: "✨", image: "images/ｷｬﾊﾞｷｬﾊﾞ.png",
       short: "2ダメ＆1ドロー", desc: "相手に2ダメージを与え、カードを1枚引く。",
-      flavor: "妖精さんの口癖。",
+      flavor: "妖精さんの鳴き声",
       effect: { damage: 2, draw: 1 }
     },
     {
-      id: "act_masha_mouth", name: "マシャの開口", type: "action", cost: 1, count: 2, emoji: "😮", image: "",
+      id: "act_masha_mouth", name: "マシャの開口", type: "action", cost: 1, count: 2, emoji: "😮", image: "images/マシャの開口.png",
       short: "次ターン1ドロー＆マナ+1", desc: "次の自分のターン開始時、追加で1枚ドロー＆マナ+1。",
       flavor: "何か考え事をしていると不思議と口が開いている。",
       effect: { nextTurnDraw: 1, nextTurnMana: 1 }
     },
     {
-      id: "act_ikeike", name: "いけいけいけいけ！", type: "action", cost: 1, count: 2, emoji: "📣", image: "",
+      id: "act_ikeike", name: "いけいけいけいけ！", type: "action", cost: 1, count: 2, emoji: "📣", image: "images/いけいけいけいけ！.png",
       short: "このターン攻撃+1＆1ドロー", desc: "このターン、自分の攻撃カードのダメージをすべて+1し、カードを1枚引く。",
-      flavor: "ノリと勢いで押し切る応援コール。",
+      flavor: "るいホルお得意のスプラコール",
       effect: { turnAttackBonus: 1, draw: 1 }
     },
     {
-      id: "act_generic", name: "ジェネリック〇〇", type: "action", cost: 1, count: 2, emoji: "🧪", image: "",
+      id: "act_generic", name: "ジェネリック〇〇", type: "action", cost: 1, count: 2, emoji: "🧪", image: "images/ジェネリック○○.png",
       short: "直前のコスト2以下を再発動", desc: "このターン直前に使ったコスト2以下のアクションカードの効果を再発動する（対象なしなら1ドロー）。",
       flavor: "だいたい同じ成分なので実質本人。",
       effect: { copyLastAction: true, copyMaxCost: 2 }
     },
     {
-      id: "act_arigatou", name: "まずはありがとう", type: "action", cost: 1, count: 2, emoji: "🙏", image: "",
+      id: "act_arigatou", name: "まずはありがとう", type: "action", cost: 1, count: 2, emoji: "🙏", image: "images/まずはありがとう.png",
       short: "HP+2（2枚以上使用済でマナ+2）", desc: "自分のHPを2回復する。このターンすでにカードを2枚以上使っていれば、追加でマナ+2。",
       flavor: "感謝を忘れないのがコンボの基本。",
       effect: { heal: 2, comboManaBonus: { minPlayedBefore: 2, amount: 2 } }
     },
     {
-        id: "act_joudan", name: "冗談ですやん", type: "action", cost: 2, count: 2, emoji: "😅", image: "",
+        id: "act_joudan", name: "冗談ですやん", type: "action", cost: 2, count: 2, emoji: "😅", image: "images/冗談ですやん.png",
         short: "相手トラップ1枚破壊＆破壊時1ドロー", desc: "相手のトラップを1枚選んで破壊する。破壊できた場合、カードを1枚引く。",
         flavor: "本気にしないでくださいよ、冗談ですやん。",
         effect: { destroyOppTrapAndDraw: true }
       },
       {
-        id: "act_unnamed_mulligan", name: "ちょっと本気出すわ", type: "action", cost: 2, count: 2, emoji: "🔄", image: "",
+        id: "act_unnamed_mulligan", name: "ちょっと本気出すわ", type: "action", cost: 2, count: 2, emoji: "🔄", image: "images/ちょっと本気出すわ.png",
         short: "手札最大2枚入替＆1ダメ", desc: "手札を最大2枚選んで捨てる。捨てた枚数だけカードを引き、さらに相手に1ダメージを与える。",
         flavor: "ましゃの得意台詞",
         effect: { selfChooseDiscardAndDraw: 2, damage: 1 }
@@ -242,79 +242,67 @@ const GAME_CONFIG = {
   
     //action cards (cost 2)
     {
-      id: "action_tansansui", name: "炭酸水", type: "action", cost: 2, count: 2, emoji: "🫧", image: "",
+      id: "action_tansansui", name: "炭酸水", type: "action", cost: 2, count: 2, emoji: "🫧", image: "images/炭酸水.png",
       short: "二日酔い解除／非発症時HP+4", desc: "自分の二日酔いを解除する（二日酔い中でも確定発動）。二日酔いでない場合は自分のHPを4回復する。",
-      flavor: "とりあえず炭酸水を飲んで落ち着こう。",
+      flavor: "炭酸を飲めば酔いも覚める",
       effect: { cureHangoverOrHeal: 4 }
     },
     {
-        id: "act_dekaketsu_car", name: "けつがデカすぎて車に乗れない", type: "action", cost: 2, count: 2, emoji: "🚗", image: "",
+        id: "act_dekaketsu_car", name: "けつがデカすぎて車に乗れない", type: "action", cost: 2, count: 2, emoji: "🚗", image: "images/ケツがデカすぎて車に乗れない.png",
         short: "シールド+5", desc: "自分にシールドを5付与する。",
         flavor: "物理的に乗車拒否される圧倒的防御力。",
         effect: { shield: 5 }
       },
     {
-      id: "act_fukuromen", name: "袋麺ラーメン", type: "action", cost: 2, count: 2, emoji: "🍥", image: "",
-      short: "HP+4", desc: "自分のHPを4回復する。",
-      flavor: "ホルモンが一時期毎日食べていた主食。",
-      effect: { heal: 4 }
-    },
-    {
-        id: "act_azusa_quake", name: "あずさの囁き", type: "action", cost: 2, count: 2, emoji: "💐", image: "",
+        id: "act_azusa_quake", name: "あずさの囁き", type: "action", cost: 2, count: 2, emoji: "💐", image: "images/あずさの囁き.png",
         short: "HP+4", desc: "自分のHPを4回復する。",
         flavor: "「坊っちゃん」呼びされるメロお姉さん枠。",
         effect: { heal: 4 }
       },
     {
-      id: "act_nemu", name: "学級委員長の模範解答", type: "action", cost: 2, count: 2, emoji: "📘", image: "",
+      id: "act_nemu", name: "学級委員長の模範解答", type: "action", cost: 2, count: 2, emoji: "📘", image: "images/学級委員長の模範解答.png",
       short: "2ドロー＆盾+2", desc: "カードを2枚引き、自分にシールドを2付与する。",
       flavor: "暇人のプリプリ学校で最も優秀な優等生・ねむ。",
       effect: { draw: 2, shield: 2 }
     },
     {
-      id: "act_queen_return", name: "女王の帰還", type: "action", cost: 2, count: 2, emoji: "👑", image: "",
+      id: "act_queen_return", name: "女王の帰還", type: "action", cost: 2, count: 2, emoji: "👑", image: "images/",
       short: "捨て札から2枚回収", desc: "捨て札からランダムにカードを2枚手札に戻す。",
       flavor: "彼氏と揉めると鯖に帰ってくるレアキャラ・はくあ。",
       effect: { recoverDiscard: 2 }
     },
     {
-      id: "act_paribu_chicken", name: "パリブのチキン", type: "action", cost: 2, count: 2, emoji: "🐔", image: "",
+      id: "act_paribu_chicken", name: "チキンパリブ", type: "action", cost: 2, count: 2, emoji: "🐔", image: "images/チキンパリブ.png",
       short: "お互いあめんぼ化＆盾+3", desc: "お互いに「あめんぼ化現象」（2ターン：攻撃+2・被ダメ+2）を付与し、自分にシールド+3。",
       flavor: "ホテルまで送って一切手を出さなかった伝説。",
       effect: { inflictSelfStatus: "amenbo", inflictOppStatus: "amenbo", shield: 3 }
     },
     {
-      id: "act_x_flame", name: "Xの大炎上", type: "action", cost: 2, count: 2, emoji: "🔥", image: "",
+      id: "act_x_flame", name: "Xの大炎上", type: "action", cost: 2, count: 2, emoji: "🔥", image: "images/Xの大炎上.png",
       short: "場破壊＆お互い2ダメ", desc: "場のフィールドを破壊し、お互いに2ダメージを与える。",
       flavor: "マシャのタイムラインは今日も燃えている。",
       effect: { destroyField: true, damage: 2, selfDamage: 2 }
     },
     {
-      id: "act_capybara", name: "カピバラ", type: "action", cost: 2, count: 2, emoji: "🦫", image: "",
+      id: "act_capybara", name: "カピバラ", type: "action", cost: 2, count: 2, emoji: "🦫", image: "images/カピバラ.png",
       short: "HP+3＆盾+2", desc: "自分のHPを3回復し、シールドを2付与する。",
       flavor: "りむちはカピバラの赤ちゃんの匂いがするらしい。",
       effect: { heal: 3, shield: 2 }
     },
     {
-      id: "act_negaeri", name: "りむちの寝返り", type: "action", cost: 2, count: 2, emoji: "💤", image: "",
+      id: "act_negaeri", name: "りむちの寝返り", type: "action", cost: 2, count: 2, emoji: "💤", image: "images/りむちの寝返り.png",
       short: "次カードコスト-2＆1ドロー", desc: "このターン次に使うカードのコストを2減らし（最低0）、カードを1枚引く。",
       flavor: "寝落ちしたチャンネルをみんなで変えまくった事件。",
       effect: { nextCardCostMinus: 2, draw: 1 }
     },
     {
-      id: "act_lover_hand", name: "ましゃの恋人繋ぎ", type: "action", cost: 2, count: 2, emoji: "🤝", image: "",
+      id: "act_lover_hand", name: "ましゃの恋人繋ぎ", type: "action", cost: 2, count: 2, emoji: "🤝", image: "images/マシャの恋人繋ぎ.png",
       short: "お互いHP+3＆2ドロー", desc: "お互いのHPを3回復し、自分はカードを2枚引く。",
       flavor: "極限の疲労状態で発動したあおやとの奇跡。",
       effect: { heal: 3, oppHeal: 3, draw: 2 }
     },
     {
-      id: "act_bunretsu", name: "分裂", type: "action", cost: 2, count: 2, emoji: "🧬", image: "",
-      short: "次のコスト2以下を2回発動", desc: "このターン次に使うコスト2以下のアクションカードを2回連続で発動させる。",
-      flavor: "1人じゃ足りないなら増えればいい。",
-      effect: { doubleNextLowCost: true }
-    },
-    {
-      id: "act_hihou", name: "【悲報】", type: "action", cost: 2, count: 2, emoji: "📢", image: "",
+      id: "act_hihou", name: "【悲報】", type: "action", cost: 2, count: 2, emoji: "📢", image: "images/【悲報】.png",
       short: "1ダメ＆相手を病み期", desc: "相手に1ダメージを与え、「病み期」を付与する。",
       flavor: "だいたいロクでもない報告が始まる合図。",
       effect: { damage: 1, inflictOppStatus: "yamiki" }
@@ -322,7 +310,7 @@ const GAME_CONFIG = {
   
     //action cards (cost 3)
     {
-      id: "act_otokoron", name: "独自の『漢論』", type: "action", cost: 3, count: 2, emoji: "🚬", image: "",
+      id: "act_otokoron", name: "独自の『漢論』", type: "action", cost: 3, count: 2, emoji: "🚬", image: "images/独自の『漢論』.png",
       short: "このターン使用枚数×2ダメ", desc: "このターン自分が使ったカード1枚につき（このカード含む）、相手に2ダメージを与える。",
       flavor: "熱く語って非難した直後、自分が非難されるパリブ。",
       effect: { damagePerCardPlayed: 2 }
@@ -442,7 +430,7 @@ const GAME_CONFIG = {
   
     //action cards (cost 6)
     {
-      id: "act_spla_convert", name: "なんでもスプラ換算", type: "action", cost: 6, count: 2, emoji: "🦑", image: "",
+      id: "act_spla_convert", name: "なんでもスプラ換算", type: "action", cost: 5, count: 2, emoji: "🦑", image: "",
       short: "4ダメ＆相手手札2枚選んで破棄", desc: "相手に4ダメージを与え、相手の手札を見て2枚選んで破棄させる。",
       flavor: "「XPが低いやつは運転が下手」",
       effect: { damage: 4, chooseOppDiscard: 2 }
@@ -618,5 +606,29 @@ const GAME_CONFIG = {
       short: "全カードコスト-1", desc: "【フィールド】場にある間、すべてのカードのコストが-1される（最低1）。",
       flavor: "3月に実際の教室を借りて開催した史上最大の神イベント。",
       fieldEffect: "allCostMinus1"
-    }
+    },
+    {
+        id: "action_deck_search",
+        name: "ですこれ！",
+        type: "action",
+        cost: 2,
+        count: 2,
+        emoji: "🔍",
+        short: "山札上5枚から1枚選択",
+        desc: "山札の上から5枚を見て、好きなカードを1枚手札に加える。残りは山札に戻してシャッフルする。",
+        flavor: "欲しいカードは自力で引き寄せる。",
+        effect: { scryDeckTop5Pick1: true }
+      },
+      {
+        id: "action_status_mirror",
+        name: "お前も道連れだ",
+        type: "action",
+        cost: 2,
+        count: 2,
+        emoji: "🪞",
+        short: "状態異常コピー/1ドロー2ダメ",
+        desc: "自分の状態異常をすべて相手にコピーして付与する。自分に状態異常がない場合は1枚ドロー＆相手に2ダメージ。",
+        flavor: "苦しみは分かち合うのがプリプリ学校流。",
+        effect: { copySelfStatusesOrDrawDmg: true }
+      },
   ];
