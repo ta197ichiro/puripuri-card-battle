@@ -266,17 +266,17 @@ const GAME_CONFIG = {
       effect: { draw: 2, shield: 2 }
     },
     {
-      id: "act_queen_return", name: "女王の帰還", type: "action", cost: 2, count: 2, emoji: "👑", image: "images/",
+      id: "act_queen_return", name: "女王の帰還", type: "action", cost: 2, count: 2, emoji: "👑", image: "images/女王の帰還.png",
       short: "捨て札から2枚回収", desc: "捨て札からランダムにカードを2枚手札に戻す。",
       flavor: "彼氏と揉めると鯖に帰ってくるレアキャラ・はくあ。",
       effect: { recoverDiscard: 2 }
     },
     {
-      id: "act_paribu_chicken", name: "チキンパリブ", type: "action", cost: 2, count: 2, emoji: "🐔", image: "images/チキンパリブ.png",
-      short: "お互いあめんぼ化＆盾+3", desc: "お互いに「あめんぼ化現象」（2ターン：攻撃+2・被ダメ+2）を付与し、自分にシールド+3。",
-      flavor: "ホテルまで送って一切手を出さなかった伝説。",
-      effect: { inflictSelfStatus: "amenbo", inflictOppStatus: "amenbo", shield: 3 }
-    },
+        id: "act_paribu_chicken", name: "チキンパリブ", type: "action", cost: 3, count: 2, emoji: "🐔", image: "images/チキンパリブ.png",
+        short: "盾+3＆次相手ターン与ダメ-1", desc: "自分にシールド+3。さらに次の相手ターン中、相手が与えるダメージをすべて-1する。",
+        flavor: "ホテルまで送って一切手を出さなかった伝説。",
+        effect: { shield: 3, oppNextTurnDamageMinus: 1 }
+      },
     {
       id: "act_x_flame", name: "Xの大炎上", type: "action", cost: 2, count: 2, emoji: "🔥", image: "images/Xの大炎上.png",
       short: "場破壊＆お互い2ダメ", desc: "場のフィールドを破壊し、お互いに2ダメージを与える。",
@@ -316,61 +316,61 @@ const GAME_CONFIG = {
       effect: { damagePerCardPlayed: 2 }
     },
     {
-      id: "act_sora_truth", name: "儚い正論", type: "action", cost: 3, count: 2, emoji: "🪶", image: "",
+      id: "act_sora_truth", name: "儚い正論", type: "action", cost: 3, count: 2, emoji: "🪶", image: "images/儚い正論.png",
       short: "盾全破壊＆3ダメ", desc: "相手のシールドをすべて破壊し、3ダメージを与える。",
       flavor: "おっとりしつつも物事をはっきり言うそらの言葉。",
       effect: { breakAllShield: true, damage: 3 }
     },
     {
-      id: "act_honoka_dark", name: "悪意なき闇属性", type: "action", cost: 3, count: 2, emoji: "🖤", image: "",
+      id: "act_honoka_dark", name: "悪意なき闇属性", type: "action", cost: 3, count: 2, emoji: "🖤", image: "images/悪意なき闇属性.png",
       short: "6ダメ（自傷2）", desc: "相手に6ダメージを与える。自分も2ダメージ受ける。",
       flavor: "ほのかに悪気がないのが一番怖い。",
       effect: { damage: 6, selfDamage: 2 }
     },
     {
-      id: "act_obk48", name: "OBK48結成", type: "action", cost: 3, count: 2, emoji: "🎤", image: "",
+      id: "act_obk48", name: "OBK48結成", type: "action", cost: 3, count: 2, emoji: "🎤", image: "images/OBK結成.png",
       short: "お互い手札を山札に戻し引き直し", desc: "お互いの手札を山札にランダムに戻してシャッフルし、同じ枚数だけ引き直す。",
       flavor: "ちゃちゃ・ファミ・ましゃの3人組（ホルモンは拒否）。",
       effect: { shuffleHandToDeckBoth: true }
     },
     {
-      id: "act_hocho", name: "包丁刺し女", type: "action", cost: 3, count: 2, emoji: "🩹", image: "",
+      id: "act_hocho", name: "包丁刺し女", type: "action", cost: 3, count: 2, emoji: "🩹", image: "images/包丁刺し女.png",
       short: "3ダメ（相手状態異常で6ダメ）", desc: "相手に3ダメージ。相手がいずれかの状態異常中なら代わりに6ダメージを与える。",
       flavor: "あおやのお腹に残る壮絶なエピソード。",
       effect: { damage: 3, statusBonusDamage: 6 }
     },
     {
-      id: "act_kakumei", name: "革命起こす幕開けのﾖﾙｯ", type: "action", cost: 3, count: 2, emoji: "🎸", image: "",
+      id: "act_kakumei", name: "革命起こす幕開けのﾖﾙｯ", type: "action", cost: 3, count: 2, emoji: "🎸", image: "images/革命起こす幕開けのﾖﾙｯ.png",
       short: "4ダメ（劣勢時8）", desc: "相手に4ダメージ。自分のHPが相手より低いなら代わりに8ダメージ。",
       flavor: "カラオケでマストの替え歌MOROHA。",
       effect: { damage: 4, comebackDamage: 8 }
     },
     {
-      id: "act_soran", name: "キャバナのソーラン節", type: "action", cost: 3, count: 2, emoji: "🌊", image: "",
+      id: "act_soran", name: "キャバナのソーラン節", type: "action", cost: 3, count: 2, emoji: "🌊", image: "images/キャバナのソーラン節.png",
       short: "2ダメ×2〜4回", desc: "相手に2ダメージを2〜4回ランダムに与える。",
       flavor: "急に踊り出す異常行動。",
       effect: { randomMultiDamage: { minHits: 2, maxHits: 4, amount: 2 } }
     },
     {
-        id: "act_diamond", name: "歓楽街のダイヤモンド", type: "action", cost: 3, count: 2, emoji: "💎", image: "",
+        id: "act_diamond", name: "歓楽街のダイヤモンド", type: "action", cost: 3, count: 2, emoji: "💎", image: "images/歓楽街のダイヤモンド.png",
         short: "盾無視4ダメ", desc: "相手のシールドを無視して4ダメージを与える。",
         flavor: "ジョイポリスのホスト面談で授かったたいがの二つ名。",
         effect: { pierceDamage: 4 }
       },
     {
-      id: "act_jubutsu", name: "特級呪物", type: "action", cost: 3, count: 2, emoji: "💇", image: "",
+      id: "act_jubutsu", name: "特級呪物", type: "action", cost: 3, count: 2, emoji: "💇", image: "images/特級呪物.png",
       short: "2ダメ＆相手を病み期", desc: "相手に2ダメージを与え、「病み期」を付与する。",
       flavor: "ビンゴ大会の景品として再利用されたRefaのアイロン。",
       effect: { damage: 2, inflictOppStatus: "yamiki" }
     },
     {
-      id: "act_mefa", name: "初めてのオフ会", type: "action", cost: 3, count: 2, emoji: "🍺", image: "",
+      id: "act_mefa", name: "初めてのオフ会", type: "action", cost: 3, count: 2, emoji: "🍺", image: "images/初めてのオフ会.png",
       short: "2ダメ＆相手を二日酔い", desc: "相手に2ダメージを与え、「二日酔い」を付与する。",
       flavor: "テンションが上がりすぎて飲みすぎた記念すべき夜。",
       effect: { damage: 2, inflictOppStatus: "hangover" }
     },
     {
-      id: "act_kazuya", name: "最強の利敵行為", type: "action", cost: 3, count: 2, emoji: "🎮", image: "",
+      id: "act_kazuya", name: "最強の利敵行為", type: "action", cost: 3, count: 2, emoji: "🎮", image: "images/最強の利敵行為.png",
       short: "6ダメ＆相手3ドロー", desc: "相手に6ダメージを与える。相手はカードを3枚引く。",
       flavor: "鯖最強のスプラプレイヤー・かずやの野良ムーブ。",
       effect: { damage: 6, oppDraw: 3 }
@@ -631,4 +631,10 @@ const GAME_CONFIG = {
         flavor: "苦しみは分かち合うのがプリプリ学校流。",
         effect: { copySelfStatusesOrDrawDmg: true }
       },
+      {
+        id: "act_amenbo_frenzy", name: "あめんぼの狂乱", type: "action", cost: 2, count: 2, emoji: "🍑", image: "",
+        short: "自分か相手をあめんぼ化", desc: "自分か相手のどちらかを選び、「あめんぼ化現象」（2ターン：攻撃+2・被ダメ+2）を付与する。",
+        flavor: "敵も味方も関係なく、ただ狂乱の渦へ。",
+        effect: { chooseAmenboTarget: true }
+      }
   ];

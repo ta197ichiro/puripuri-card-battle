@@ -144,6 +144,7 @@ const sound = {
       },
       turnAllCostMinus: 0,
       nextTurnHangover: false,
+      damageDealtMinusThisTurn: 0,
     };
   }
 
@@ -641,6 +642,11 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     actor.attacksThisTurn = 0;
     actor.turnAttackBonus = 0;
     actor.turnAllCostMinus = 0;
+    actor.damageDealtMinusThisTurn = actor.nextTurnDamageDealtMinus || 0;
+    actor.nextTurnDamageDealtMinus = 0;
+    if (actor.damageDealtMinusThisTurn > 0) {
+      addLog(`パリブのチキンの効果で、このターン${who === "player" ? "あなた" : "CPU"}が与えるダメージ-${actor.damageDealtMinusThisTurn}！`, "system");
+    }
     actor.nextCardCostMinus = 0;
     actor.doubleNextLowCost = false;
     actor.doubleDamageThisTurn = false;
@@ -797,6 +803,7 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     const actor = state[state.current];
     actor.turnAllCostMinus = 0;
     actor.turnAttackBonus = 0;
+    actor.damageDealtMinusThisTurn = 0;
   
     //decrement status durations at end of active player's turn
     if (actor.statuses.amenbo > 0) {
@@ -1761,6 +1768,30 @@ function openSelfDiscardModal(ownHand, maxCount) {
     if (eff.nextTurnMana) actor.nextTurnManaBonus += eff.nextTurnMana;
     if (eff.nextTurnDraw) actor.nextTurnDrawBonus += eff.nextTurnDraw;
     if (eff.lockAttackThisTurn) actor.attackLockedThisTurn = true;
+
+    //paribu chicken: reduce opponent's damage dealt on their next turn
+    if (eff.oppNextTurnDamageMinus && !state.over) {
+        opp.nextTurnDamageDealtMinus += eff.oppNextTurnDamageMinus;
+        addLog(`次の相手ターン中、相手が与えるダメージがすべて-${eff.oppNextTurnDamageMinus}される！`, who);
+      }
+  
+      //amenbo frenzy: choose self or opponent to inflict amenbo status
+      if (eff.chooseAmenboTarget && !state.over) {
+        let targetKey = oppKey;
+        if (who === "player") {
+          targetKey = await openAmenboTargetModal();
+        } else {
+          const hasAtkInHand = actor.hand.some(c => isAttackCard(c));
+          targetKey = (hasAtkInHand && actor.hp >= 12) ? "cpu" : "player";
+        }
+        if (!state.over) {
+          applyStatus(targetKey, "amenbo");
+          await waitStatusToast();
+          if (targetKey === oppKey && !state.over) {
+            await checkOppTraps(oppKey, "onStatusInflict");
+          }
+        }
+      }
   
     //status inflictions
     let inflictedStatus = false;
@@ -2142,6 +2173,15 @@ async function tryRuikaRevive(targetKey) {
   //damage, heal, shield and finish
   async function dealDamage(targetKey, amount, pierce = false) {
     if (amount <= 0 || state.over) return;
+    //apply paribu chicken debuff when active turn player deals damage to opponent
+    const attacker = state[state.current];
+    if (attacker && targetKey !== state.current && attacker.damageDealtMinusThisTurn > 0) {
+      amount = Math.max(0, amount - attacker.damageDealtMinusThisTurn);
+      if (amount <= 0) {
+        addLog("パリブのチキンの効果でダメージが0になった！", "system");
+        return;
+      }
+    }
     const target = state[targetKey];
     let remain = amount;
   
@@ -3566,6 +3606,8 @@ function openTrapDestroyModal(oppTraps) {
 
   //uzucha hero power: opponent chooses 1 of 3 options
 function openUzuchaChoiceModal(oppHandLen) {
+    const headerEl = modal.querySelector(".discard-pick-header span");
+    if (headerEl) headerEl.textContent = "うづちゃ「APEX最強」：効果を選択";
     return new Promise(resolve => {
       let modal = document.getElementById("uzucha-choice-modal");
       if (!modal) {
@@ -3618,6 +3660,60 @@ function openUzuchaChoiceModal(oppHandLen) {
           if (opt.disabled) return;
           modal.style.display = "none";
           resolve(opt.id);
+        };
+        listEl.appendChild(btn);
+      });
+    });
+  }
+
+  //amenbo frenzy: choose self or opponent for amenbo status
+function openAmenboTargetModal() {
+    return new Promise(resolve => {
+      let modal = document.getElementById("uzucha-choice-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "uzucha-choice-modal";
+        modal.innerHTML = `
+          <div class="discard-pick-sheet uzucha-choice-sheet">
+            <div class="discard-pick-header">
+              <span id="uzucha-choice-header">選択</span>
+            </div>
+            <div id="uzucha-choice-list" class="uzucha-choice-list"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+  
+      const headerEl = modal.querySelector(".discard-pick-header span");
+      if (headerEl) headerEl.textContent = "あめんぼの狂乱：対象を選択";
+  
+      modal.style.position = "fixed";
+      modal.style.inset = "0";
+      modal.style.zIndex = "9999";
+      modal.style.display = "flex";
+      modal.style.alignItems = "center";
+      modal.style.justifyContent = "center";
+      modal.style.background = "rgba(8, 12, 10, 0.82)";
+  
+      const listEl = document.getElementById("uzucha-choice-list");
+      listEl.innerHTML = "";
+  
+      const options = [
+        { key: "player", title: "自分に「あめんぼ化現象」を付与", sub: "2ターン：自分の攻撃+2・被ダメ+2" },
+        { key: "cpu", title: "相手に「あめんぼ化現象」を付与", sub: "2ターン：相手の攻撃+2・被ダメ+2" }
+      ];
+  
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "uzucha-choice-btn";
+        btn.innerHTML = `
+          <div class="uzucha-choice-title">${opt.title}</div>
+          <div class="uzucha-choice-sub">${opt.sub}</div>
+        `;
+        btn.onclick = () => {
+          modal.style.display = "none";
+          resolve(opt.key);
         };
         listEl.appendChild(btn);
       });
