@@ -13,7 +13,7 @@ const GAME_CONFIG = {
         role: "教頭 / みんなのパパ",
         hp: 30,
         emoji: "🐻",
-        image: "images/aoya.png",
+        image: "images/aoya.jpg",
         skillType: "passive",
         badge: "パッシブ",
         badgeClass: "badge-pas",
@@ -27,7 +27,7 @@ const GAME_CONFIG = {
         role: "理事長 / 鯖創設者",
         hp: 25,
         emoji: "🔥",
-        image: "images/faia.png",
+        image: "images/faia.jpg",
         skillType: "heroPower",
         badge: "ヒロパ",
         badgeClass: "badge-hp",
@@ -41,7 +41,7 @@ const GAME_CONFIG = {
         role: "精神年齢5歳児 / ドパガキ",
         hp: 22,
         emoji: "⚡",
-        image: "images/chacha.png",
+        image: "images/chacha.jpg",
         maxManaBonus: 1,
         skillType: "ultimate",
         badge: "必殺技",
@@ -57,7 +57,7 @@ const GAME_CONFIG = {
         role: "企画担当 / 鯖で一番のまとも枠",
         hp: 25,
         emoji: "🎤",
-        image: "images/taiga.png",
+        image: "images/taiga.jpg",
         skillType: "passive",
         badge: "パッシブ",
         badgeClass: "badge-pas",
@@ -71,7 +71,7 @@ const GAME_CONFIG = {
         role: "校長 / でかけつ",
         hp: 25,
         emoji: "🍑",
-        image: "images/amenbo.png",
+        image: "images/amenbo.jpg",
         skillType: "heroPower",
         badge: "ヒロパ",
         badgeClass: "badge-hp",
@@ -85,7 +85,7 @@ const GAME_CONFIG = {
         role: "妖精さん / ニート志望",
         hp: 20,
         emoji: "🧚",
-        image: "images/kyabana.png",
+        image: "images/kyabana.jpg",
         maxHand: 8,
         skillType: "ultimate",
         badge: "必殺技",
@@ -101,7 +101,7 @@ const GAME_CONFIG = {
         role: "ボイコット / マイペース",
         hp: 25,
         emoji: "🎤",
-        image: "images/horumon.png",
+        image: "images/horumon.jpg",
         skillType: "passive",
         badge: "パッシブ",
         badgeClass: "badge-pas",
@@ -115,7 +115,7 @@ const GAME_CONFIG = {
         role: "学校のかめ / APEX最強",
         hp: 28,
         emoji: "🐢",
-        image: "images/uducha.png",
+        image: "images/uducha.jpg",
         maxHand: 6,
         skillType: "heroPower",
         badge: "ヒロパ",
@@ -130,7 +130,7 @@ const GAME_CONFIG = {
         role: "人生 / ニート経験者",
         hp: 25,
         emoji: "🍜",
-        image: "images/renzan.png",
+        image: "images/renzan.jpg",
         skillType: "ultimate",
         badge: "必殺技",
         badgeClass: "badge-ult",
@@ -145,7 +145,7 @@ const GAME_CONFIG = {
         role: "共感モンスター / 檀黎斗",
         hp: 22,
         emoji: "⚡",
-        image: "images/ruika.png",
+        image: "images/ruika.jpg",
         kurotoImage: "images/ruika_kuroto.png",
         skillType: "passive",
         badge: "パッシブ",
@@ -160,7 +160,7 @@ const GAME_CONFIG = {
         role: "鯖のあかちゃん",
         hp: 20,
         emoji: "🍼",
-        image: "images/rimuchi.png",
+        image: "images/rimuchi.jpg",
         skillType: "heroPower",
         badge: "ヒロパ",
         badgeClass: "badge-hp",
@@ -174,67 +174,67 @@ const GAME_CONFIG = {
   const CARD_TEMPLATES = [
     //action cards (cost 1)
     {
-      id: "act_knife", name: "おもちゃのナイフ", type: "action", cost: 1, count: 2, emoji: "🔪", image: "images/おもちゃのナイフ.png",
+      id: "act_knife", name: "おもちゃのナイフ", type: "action", cost: 1, count: 2, emoji: "🔪", image: "images/おもちゃのナイフ.jpg",
       short: "3ダメージ", desc: "相手に3ダメージを与える。",
       flavor: "ちゃちゃがいつも振り回している。",
       effect: { damage: 3 }
     },
     {
-      id: "act_ramen_holic", name: "ラーメン屋ホリック", type: "action", cost: 1, count: 2, emoji: "🍜", image: "images/ラーメン屋ホリック.png",
+      id: "act_ramen_holic", name: "ラーメン屋ホリック", type: "action", cost: 1, count: 2, emoji: "🍜", image: "images/ラーメン屋ホリック.jpg",
       short: "次ターンマナ+2", desc: "次の自分のターン開始時、マナが+2される。",
       flavor: "バイトし続けた連山の給料",
       effect: { nextTurnMana: 2 }
     },
     {
-      id: "act_atm", name: "みんなのATM", type: "action", cost: 1, count: 2, emoji: "🏧", image: "images/みんなのATM.png",
+      id: "act_atm", name: "みんなのATM", type: "action", cost: 1, count: 2, emoji: "🏧", image: "images/みんなのATM.jpg",
       short: "2枚ドロー", desc: "山札からカードを2枚引く。",
       flavor: "ファミの財布が開けばみんな笑顔。",
       effect: { draw: 2 }
     },
     {
-      id: "act_uzukun", name: "うづくんだよー", type: "action", cost: 1, count: 2, emoji: "🐢", image: "images/うづくんだよー.png",
+      id: "act_uzukun", name: "うづくんだよー", type: "action", cost: 1, count: 2, emoji: "🐢", image: "images/うづくんだよー.jpg",
       short: "盾+2＆HP+2", desc: "自分にシールド+2、HPを2回復する。",
       flavor: "メロいお兄さん(by連山)の癒やしステータス。",
       effect: { shield: 2, heal: 2 }
     },
     {
-      id: "act_kyabakyaba", name: "ｷｬﾊﾞｷｬﾊﾞ", type: "action", cost: 1, count: 2, emoji: "✨", image: "images/ｷｬﾊﾞｷｬﾊﾞ.png",
+      id: "act_kyabakyaba", name: "ｷｬﾊﾞｷｬﾊﾞ", type: "action", cost: 1, count: 2, emoji: "✨", image: "images/ｷｬﾊﾞｷｬﾊﾞ.jpg",
       short: "2ダメ＆1ドロー", desc: "相手に2ダメージを与え、カードを1枚引く。",
       flavor: "妖精さんの鳴き声",
       effect: { damage: 2, draw: 1 }
     },
     {
-      id: "act_masha_mouth", name: "マシャの開口", type: "action", cost: 1, count: 2, emoji: "😮", image: "images/マシャの開口.png",
+      id: "act_masha_mouth", name: "マシャの開口", type: "action", cost: 1, count: 2, emoji: "😮", image: "images/マシャの開口.jpg",
       short: "次ターン1ドロー＆マナ+1", desc: "次の自分のターン開始時、追加で1枚ドロー＆マナ+1。",
       flavor: "何か考え事をしていると不思議と口が開いている。",
       effect: { nextTurnDraw: 1, nextTurnMana: 1 }
     },
     {
-      id: "act_ikeike", name: "いけいけいけいけ！", type: "action", cost: 1, count: 2, emoji: "📣", image: "images/いけいけいけいけ！.png",
+      id: "act_ikeike", name: "いけいけいけいけ！", type: "action", cost: 1, count: 2, emoji: "📣", image: "images/いけいけいけいけ！.jpg",
       short: "このターン攻撃+1＆1ドロー", desc: "このターン、自分の攻撃カードのダメージをすべて+1し、カードを1枚引く。",
       flavor: "るいホルお得意のスプラコール",
       effect: { turnAttackBonus: 1, draw: 1 }
     },
     {
-      id: "act_generic", name: "ジェネリック〇〇", type: "action", cost: 1, count: 2, emoji: "🧪", image: "images/ジェネリック○○.png",
+      id: "act_generic", name: "ジェネリック〇〇", type: "action", cost: 1, count: 2, emoji: "🧪", image: "images/ジェネリック○○.jpg",
       short: "直前のコスト2以下を再発動", desc: "このターン直前に使ったコスト2以下のアクションカードの効果を再発動する（対象なしなら1ドロー）。",
       flavor: "だいたい同じ成分なので実質本人。",
       effect: { copyLastAction: true, copyMaxCost: 2 }
     },
     {
-      id: "act_arigatou", name: "まずはありがとう", type: "action", cost: 1, count: 2, emoji: "🙏", image: "images/まずはありがとう.png",
+      id: "act_arigatou", name: "まずはありがとう", type: "action", cost: 1, count: 2, emoji: "🙏", image: "images/まずはありがとう.jpg",
       short: "HP+2（2枚以上使用済でマナ+2）", desc: "自分のHPを2回復する。このターンすでにカードを2枚以上使っていれば、追加でマナ+2。",
       flavor: "感謝を忘れないのがコンボの基本。",
       effect: { heal: 2, comboManaBonus: { minPlayedBefore: 2, amount: 2 } }
     },
     {
-        id: "act_joudan", name: "冗談ですやん", type: "action", cost: 2, count: 2, emoji: "😅", image: "images/冗談ですやん.png",
+        id: "act_joudan", name: "冗談ですやん", type: "action", cost: 2, count: 2, emoji: "😅", image: "images/冗談ですやん.jpg",
         short: "相手トラップ1枚破壊＆破壊時1ドロー", desc: "相手のトラップを1枚選んで破壊する。破壊できた場合、カードを1枚引く。",
         flavor: "本気にしないでくださいよ、冗談ですやん。",
         effect: { destroyOppTrapAndDraw: true }
       },
       {
-        id: "act_unnamed_mulligan", name: "ちょっと本気出すわ", type: "action", cost: 2, count: 2, emoji: "🔄", image: "images/ちょっと本気出すわ.png",
+        id: "act_unnamed_mulligan", name: "ちょっと本気出すわ", type: "action", cost: 2, count: 2, emoji: "🔄", image: "images/ちょっと本気出すわ.jpg",
         short: "手札最大2枚入替＆1ダメ", desc: "手札を最大2枚選んで捨てる。捨てた枚数だけカードを引き、さらに相手に1ダメージを与える。",
         flavor: "ましゃの得意台詞",
         effect: { selfChooseDiscardAndDraw: 2, damage: 1 }
@@ -242,67 +242,67 @@ const GAME_CONFIG = {
   
     //action cards (cost 2)
     {
-      id: "action_tansansui", name: "炭酸水", type: "action", cost: 2, count: 2, emoji: "🫧", image: "images/炭酸水.png",
+      id: "action_tansansui", name: "炭酸水", type: "action", cost: 2, count: 2, emoji: "🫧", image: "images/炭酸水.jpg",
       short: "二日酔い解除／非発症時HP+4", desc: "自分の二日酔いを解除する（二日酔い中でも確定発動）。二日酔いでない場合は自分のHPを4回復する。",
       flavor: "炭酸を飲めば酔いも覚める",
       effect: { cureHangoverOrHeal: 4 }
     },
     {
-        id: "act_dekaketsu_car", name: "けつがデカすぎて車に乗れない", type: "action", cost: 2, count: 2, emoji: "🚗", image: "images/ケツがデカすぎて車に乗れない.png",
+        id: "act_dekaketsu_car", name: "けつがデカすぎて車に乗れない", type: "action", cost: 2, count: 2, emoji: "🚗", image: "images/ケツがデカすぎて車に乗れない.jpg",
         short: "シールド+5", desc: "自分にシールドを5付与する。",
         flavor: "物理的に乗車拒否される圧倒的防御力。",
         effect: { shield: 5 }
       },
     {
-        id: "act_azusa_quake", name: "あずさの囁き", type: "action", cost: 2, count: 2, emoji: "💐", image: "images/あずさの囁き.png",
+        id: "act_azusa_quake", name: "あずさの囁き", type: "action", cost: 2, count: 2, emoji: "💐", image: "images/あずさの囁き.jpg",
         short: "HP+4", desc: "自分のHPを4回復する。",
         flavor: "「坊っちゃん」呼びされるメロお姉さん枠。",
         effect: { heal: 4 }
       },
     {
-      id: "act_nemu", name: "学級委員長の模範解答", type: "action", cost: 2, count: 2, emoji: "📘", image: "images/学級委員長の模範解答.png",
+      id: "act_nemu", name: "学級委員長の模範解答", type: "action", cost: 2, count: 2, emoji: "📘", image: "images/学級委員長の模範解答.jpg",
       short: "2ドロー＆盾+2", desc: "カードを2枚引き、自分にシールドを2付与する。",
       flavor: "暇人のプリプリ学校で最も優秀な優等生・ねむ。",
       effect: { draw: 2, shield: 2 }
     },
     {
-      id: "act_queen_return", name: "女王の帰還", type: "action", cost: 2, count: 2, emoji: "👑", image: "images/女王の帰還.png",
+      id: "act_queen_return", name: "女王の帰還", type: "action", cost: 2, count: 2, emoji: "👑", image: "images/女王の帰還.jpg",
       short: "捨て札から2枚回収", desc: "捨て札からランダムにカードを2枚手札に戻す。",
       flavor: "彼氏と揉めると鯖に帰ってくるレアキャラ・はくあ。",
       effect: { recoverDiscard: 2 }
     },
     {
-        id: "act_paribu_chicken", name: "チキンパリブ", type: "action", cost: 3, count: 2, emoji: "🐔", image: "images/チキンパリブ.png",
+        id: "act_paribu_chicken", name: "チキンパリブ", type: "action", cost: 3, count: 2, emoji: "🐔", image: "images/チキンパリブ.jpg",
         short: "盾+3＆次相手ターン与ダメ-1", desc: "自分にシールド+3。さらに次の相手ターン中、相手が与えるダメージをすべて-1する。",
         flavor: "ホテルまで送って一切手を出さなかった伝説。",
         effect: { shield: 3, oppNextTurnDamageMinus: 1 }
       },
     {
-      id: "act_x_flame", name: "Xの大炎上", type: "action", cost: 2, count: 2, emoji: "🔥", image: "images/Xの大炎上.png",
+      id: "act_x_flame", name: "Xの大炎上", type: "action", cost: 2, count: 2, emoji: "🔥", image: "images/Xの大炎上jpg",
       short: "場破壊＆お互い2ダメ", desc: "場のフィールドを破壊し、お互いに2ダメージを与える。",
       flavor: "マシャのタイムラインは今日も燃えている。",
       effect: { destroyField: true, damage: 2, selfDamage: 2 }
     },
     {
-      id: "act_capybara", name: "カピバラ", type: "action", cost: 2, count: 2, emoji: "🦫", image: "images/カピバラ.png",
+      id: "act_capybara", name: "カピバラ", type: "action", cost: 2, count: 2, emoji: "🦫", image: "images/カピバラ.jpg",
       short: "HP+3＆盾+2", desc: "自分のHPを3回復し、シールドを2付与する。",
       flavor: "りむちはカピバラの赤ちゃんの匂いがするらしい。",
       effect: { heal: 3, shield: 2 }
     },
     {
-      id: "act_negaeri", name: "りむちの寝返り", type: "action", cost: 2, count: 2, emoji: "💤", image: "images/りむちの寝返り.png",
+      id: "act_negaeri", name: "りむちの寝返り", type: "action", cost: 2, count: 2, emoji: "💤", image: "images/りむちの寝返り.jpg",
       short: "次カードコスト-2＆1ドロー", desc: "このターン次に使うカードのコストを2減らし（最低0）、カードを1枚引く。",
       flavor: "寝落ちしたチャンネルをみんなで変えまくった事件。",
       effect: { nextCardCostMinus: 2, draw: 1 }
     },
     {
-      id: "act_lover_hand", name: "ましゃの恋人繋ぎ", type: "action", cost: 2, count: 2, emoji: "🤝", image: "images/マシャの恋人繋ぎ.png",
+      id: "act_lover_hand", name: "ましゃの恋人繋ぎ", type: "action", cost: 2, count: 2, emoji: "🤝", image: "images/マシャの恋人繋ぎ.jpg",
       short: "お互いHP+3＆2ドロー", desc: "お互いのHPを3回復し、自分はカードを2枚引く。",
       flavor: "極限の疲労状態で発動したあおやとの奇跡。",
       effect: { heal: 3, oppHeal: 3, draw: 2 }
     },
     {
-      id: "act_hihou", name: "【悲報】", type: "action", cost: 2, count: 2, emoji: "📢", image: "images/【悲報】.png",
+      id: "act_hihou", name: "【悲報】", type: "action", cost: 2, count: 2, emoji: "📢", image: "images/【悲報】.jpg",
       short: "1ダメ＆相手を病み期", desc: "相手に1ダメージを与え、「病み期」を付与する。",
       flavor: "だいたいロクでもない報告が始まる合図。",
       effect: { damage: 1, inflictOppStatus: "yamiki" }
@@ -310,67 +310,67 @@ const GAME_CONFIG = {
   
     //action cards (cost 3)
     {
-      id: "act_otokoron", name: "独自の『漢論』", type: "action", cost: 3, count: 2, emoji: "🚬", image: "images/独自の『漢論』.png",
+      id: "act_otokoron", name: "独自の『漢論』", type: "action", cost: 3, count: 2, emoji: "🚬", image: "images/独自の『漢論』.jpg",
       short: "このターン使用枚数×2ダメ", desc: "このターン自分が使ったカード1枚につき（このカード含む）、相手に2ダメージを与える。",
       flavor: "熱く語って非難した直後、自分が非難されるパリブ。",
       effect: { damagePerCardPlayed: 2 }
     },
     {
-      id: "act_sora_truth", name: "儚い正論", type: "action", cost: 3, count: 2, emoji: "🪶", image: "images/儚い正論.png",
+      id: "act_sora_truth", name: "儚い正論", type: "action", cost: 3, count: 2, emoji: "🪶", image: "images/儚い正論.jpg",
       short: "盾全破壊＆3ダメ", desc: "相手のシールドをすべて破壊し、3ダメージを与える。",
       flavor: "おっとりしつつも物事をはっきり言うそらの言葉。",
       effect: { breakAllShield: true, damage: 3 }
     },
     {
-      id: "act_honoka_dark", name: "悪意なき闇属性", type: "action", cost: 3, count: 2, emoji: "🖤", image: "images/悪意なき闇属性.png",
+      id: "act_honoka_dark", name: "悪意なき闇属性", type: "action", cost: 3, count: 2, emoji: "🖤", image: "images/悪意なき闇属性.jpg",
       short: "6ダメ（自傷2）", desc: "相手に6ダメージを与える。自分も2ダメージ受ける。",
       flavor: "ほのかに悪気がないのが一番怖い。",
       effect: { damage: 6, selfDamage: 2 }
     },
     {
-      id: "act_obk48", name: "OBK48結成", type: "action", cost: 3, count: 2, emoji: "🎤", image: "images/OBK結成.png",
+      id: "act_obk48", name: "OBK48結成", type: "action", cost: 3, count: 2, emoji: "🎤", image: "images/OBK結成.jpg",
       short: "お互い手札を山札に戻し引き直し", desc: "お互いの手札を山札にランダムに戻してシャッフルし、同じ枚数だけ引き直す。",
       flavor: "ちゃちゃ・ファミ・ましゃの3人組（ホルモンは拒否）。",
       effect: { shuffleHandToDeckBoth: true }
     },
     {
-      id: "act_hocho", name: "包丁刺し女", type: "action", cost: 3, count: 2, emoji: "🩹", image: "images/包丁刺し女.png",
+      id: "act_hocho", name: "包丁刺し女", type: "action", cost: 3, count: 2, emoji: "🩹", image: "images/包丁刺し女.jpg",
       short: "3ダメ（相手状態異常で6ダメ）", desc: "相手に3ダメージ。相手がいずれかの状態異常中なら代わりに6ダメージを与える。",
       flavor: "あおやのお腹に残る壮絶なエピソード。",
       effect: { damage: 3, statusBonusDamage: 6 }
     },
     {
-      id: "act_kakumei", name: "革命起こす幕開けのﾖﾙｯ", type: "action", cost: 3, count: 2, emoji: "🎸", image: "images/革命起こす幕開けのﾖﾙｯ.png",
+      id: "act_kakumei", name: "革命起こす幕開けのﾖﾙｯ", type: "action", cost: 3, count: 2, emoji: "🎸", image: "images/革命起こす幕開けのﾖﾙｯ.jpg",
       short: "4ダメ（劣勢時8）", desc: "相手に4ダメージ。自分のHPが相手より低いなら代わりに8ダメージ。",
       flavor: "カラオケでマストの替え歌MOROHA。",
       effect: { damage: 4, comebackDamage: 8 }
     },
     {
-      id: "act_soran", name: "キャバナのソーラン節", type: "action", cost: 3, count: 2, emoji: "🌊", image: "images/キャバナのソーラン節.png",
+      id: "act_soran", name: "キャバナのソーラン節", type: "action", cost: 3, count: 2, emoji: "🌊", image: "images/キャバナのソーラン節.jpg",
       short: "2ダメ×2〜4回", desc: "相手に2ダメージを2〜4回ランダムに与える。",
       flavor: "急に踊り出す異常行動。",
       effect: { randomMultiDamage: { minHits: 2, maxHits: 4, amount: 2 } }
     },
     {
-        id: "act_diamond", name: "歓楽街のダイヤモンド", type: "action", cost: 3, count: 2, emoji: "💎", image: "images/歓楽街のダイヤモンド.png",
+        id: "act_diamond", name: "歓楽街のダイヤモンド", type: "action", cost: 3, count: 2, emoji: "💎", image: "images/歓楽街のダイヤモンド.jpg",
         short: "盾無視4ダメ", desc: "相手のシールドを無視して4ダメージを与える。",
         flavor: "ジョイポリスのホスト面談で授かったたいがの二つ名。",
         effect: { pierceDamage: 4 }
       },
     {
-      id: "act_jubutsu", name: "特級呪物", type: "action", cost: 3, count: 2, emoji: "💇", image: "images/特級呪物.png",
+      id: "act_jubutsu", name: "特級呪物", type: "action", cost: 3, count: 2, emoji: "💇", image: "images/特級呪物.jpg",
       short: "2ダメ＆相手を病み期", desc: "相手に2ダメージを与え、「病み期」を付与する。",
       flavor: "ビンゴ大会の景品として再利用されたRefaのアイロン。",
       effect: { damage: 2, inflictOppStatus: "yamiki" }
     },
     {
-      id: "act_mefa", name: "初めてのオフ会", type: "action", cost: 3, count: 2, emoji: "🍺", image: "images/初めてのオフ会.png",
+      id: "act_mefa", name: "初めてのオフ会", type: "action", cost: 3, count: 2, emoji: "🍺", image: "images/初めてのオフ会.jpg",
       short: "2ダメ＆相手を二日酔い", desc: "相手に2ダメージを与え、「二日酔い」を付与する。",
       flavor: "テンションが上がりすぎて飲みすぎた記念すべき夜。",
       effect: { damage: 2, inflictOppStatus: "hangover" }
     },
     {
-      id: "act_kazuya", name: "最強の利敵行為", type: "action", cost: 3, count: 2, emoji: "🎮", image: "images/最強の利敵行為.png",
+      id: "act_kazuya", name: "最強の利敵行為", type: "action", cost: 3, count: 2, emoji: "🎮", image: "images/最強の利敵行為.jpg",
       short: "6ダメ＆相手3ドロー", desc: "相手に6ダメージを与える。相手はカードを3枚引く。",
       flavor: "鯖最強のスプラプレイヤー・かずやの野良ムーブ。",
       effect: { damage: 6, oppDraw: 3 }
