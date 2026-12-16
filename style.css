@@ -6690,3 +6690,791 @@ body {
     flex-shrink: 0;
     white-space: nowrap;
   }
+
+  /* =========================================================
+   勝敗モーダルのログボタン ＆ ログモーダルの最前面化
+========================================================= */
+#log-modal {
+    z-index: 1200 !important;
+  }
+  
+  .result-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  
+  .result-actions .btn {
+    width: 100%;
+    padding: 10px;
+  }
+
+  /* =========================================================
+   自分のトラップ：使用カード（pile-mini-card）と表示を統一
+========================================================= */
+.trap-card-own {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    padding: 2px !important;
+    gap: 2px !important;
+    background: linear-gradient(180deg, #1b4332 0%, #102a1f 100%) !important;
+    border: 1.5px solid #e0b363 !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  
+  .trap-card-own .trap-card-art {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 10 !important;
+    margin: 0 !important;
+    border-radius: 4px !important;
+    overflow: hidden !important;
+    flex-shrink: 0 !important;
+  }
+  
+  .trap-card-own .trap-card-name {
+    width: 100%;
+    background: linear-gradient(180deg, #5a3113 0%, #2d1404 100%);
+    color: #fff6df;
+    font-size: 0.52rem;
+    font-weight: 800;
+    line-height: 1.2;
+    padding: 2px 3px;
+    border-radius: 3px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  
+  .trap-card-own .trap-card-short {
+    width: 100%;
+    flex: 1;
+    background: linear-gradient(180deg, #f6e6c6 0%, #e3c28d 100%);
+    color: #2b1708;
+    font-size: 0.48rem;
+    font-weight: 700;
+    line-height: 1.15;
+    padding: 2px 3px;
+    border-radius: 3px;
+    text-align: left;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    box-sizing: border-box;
+  }
+
+  /* =========================================================
+   状態異常バッジ：タップで詳細表示
+========================================================= */
+button.status-pill {
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  
+  button.status-pill:hover {
+    filter: brightness(1.15);
+  }
+  
+  button.status-pill:active {
+    transform: scale(0.94);
+  }
+
+  /* =========================================================
+   オンライン対戦ロビーUI
+========================================================= */
+.online-entry-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid #e0b363;
+  background: linear-gradient(180deg, #1d4e89 0%, #122e52 100%);
+  color: #fff6df;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.online-lobby-view {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.online-lobby-card {
+  width: 100%;
+  background: rgba(16, 42, 31, 0.92);
+  border: 2px solid #e0b363;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.online-lobby-title {
+  color: #ffe39b;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.online-room-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #e0b363;
+  background: #fff9ec;
+  color: #2b1708;
+  font-size: 0.95rem;
+  font-weight: 700;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.online-lobby-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.online-status-msg {
+  min-height: 2.4em;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #d8f3dc;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.online-status-msg.is-error {
+  color: #ffb4a2;
+}
+
+.online-back-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 246, 223, 0.4);
+  color: #fff6df;
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* =========================================================
+   リーダー選択画面の不要な空白を解消
+========================================================= */
+#select-screen {
+  justify-content: flex-start !important;
+}
+
+#select-screen .select-header,
+#select-screen .title-box,
+#select-screen header {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+#leader-select-view {
+  margin-top: 0 !important;
+  padding-top: 8px !important;
+}
+
+/* =========================================================
+   フィールドカード表示のレイアウト・見栄え調整
+========================================================= */
+.field-card-v2 {
+  transform: none !important;
+  display: grid !important;
+  grid-template-columns: 52% 1fr !important;
+  grid-template-rows: auto 1fr !important;
+  gap: 3px 5px !important;
+  padding: 4px !important;
+  align-items: stretch !important;
+  background: linear-gradient(180deg, #1b4332 0%, #102a1f 100%) !important;
+  border: 1.5px solid #e0b363 !important;
+  border-radius: 7px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.field-card-v2.empty {
+  background: rgba(16, 42, 31, 0.55) !important;
+  border: 1.5px dashed rgba(224, 179, 99, 0.45) !important;
+}
+
+.field-card-v2 .field-v2-art {
+  grid-column: 1 !important;
+  grid-row: 1 / 3 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 52px !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(0, 0, 0, 0.28) !important;
+  margin: 0 !important;
+}
+
+.field-card-v2 .field-v2-art img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+.field-card-v2 .field-v2-name {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  background: linear-gradient(180deg, #5a3113 0%, #2d1404 100%) !important;
+  color: #fff6df !important;
+  font-size: 0.56rem !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  padding: 2px 4px !important;
+  border-radius: 3px !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  margin: 0 !important;
+}
+
+.field-card-v2 .field-v2-desc {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  background: linear-gradient(180deg, #f6e6c6 0%, #e3c28d 100%) !important;
+  color: #2b1708 !important;
+  font-size: 0.52rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  padding: 3px 4px !important;
+  border-radius: 3px !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 3 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  word-break: break-word !important;
+  margin: 0 !important;
+}
+
+.field-card-v2.empty .field-v2-name {
+  background: rgba(0, 0, 0, 0.35) !important;
+  color: rgba(255, 246, 223, 0.85) !important;
+}
+
+.field-card-v2.empty .field-v2-desc {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: rgba(255, 246, 223, 0.7) !important;
+}
+
+/* =========================================================
+   フィールドのイラスト部分に太めの縁をつける
+========================================================= */
+#field-card-display #field-thumb {
+  border: 3px solid #e0b363 !important;
+  border-radius: 6px !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(45, 20, 4, 0.9),
+    0 2px 6px rgba(0, 0, 0, 0.55) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+#field-card-display #field-thumb img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+#field-card-display.empty #field-thumb {
+  border: 2px solid rgba(224, 179, 99, 0.45) !important;
+  box-shadow: none !important;
+}
+
+/* =========================================================
+   カットイン演出：イラストを大判・ワイド化して迫力アップ
+========================================================= */
+#cutin.cutin-overlay {
+  background: rgba(5, 8, 12, 0.78) !important;
+  backdrop-filter: blur(3px);
+}
+
+#cutin .cutin-box {
+  width: min(94vw, 390px) !important;
+  max-width: 94vw !important;
+  padding: 12px 12px 16px !important;
+  border-radius: 14px !important;
+  border: 2.5px solid #ffd166 !important;
+  box-shadow:
+    0 0 28px rgba(255, 209, 102, 0.45),
+    0 14px 36px rgba(0, 0, 0, 0.75) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px !important;
+  animation: cutinPopIn 0.24s cubic-bezier(0.18, 0.89, 0.32, 1.2) both !important;
+}
+
+#cutin .cutin-label {
+  font-size: 0.85rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.14em !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+  margin: 0 !important;
+}
+
+#cutin .cutin-art {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 10 !important;
+  border-radius: 10px !important;
+  border: 3px solid #ffe39b !important;
+  overflow: hidden !important;
+  margin: 2px 0 !important;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5) !important;
+  background: #121212 !important;
+}
+
+#cutin .cutin-art img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  transform: scale(1.03);
+}
+
+#cutin .cutin-text {
+  font-size: 1.35rem !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.7) !important;
+  margin: 2px 0 0 !important;
+}
+
+#cutin .cutin-sub {
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65) !important;
+  margin: 0 !important;
+}
+
+@keyframes cutinPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* =========================================================
+   使用カード：センター提示（スプラッシュ演出）
+========================================================= */
+#card-splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 8, 12, 0.38);
+  cursor: pointer;
+}
+
+#card-splash-overlay.is-visible {
+  display: flex;
+}
+
+.card-splash-box {
+  width: min(74vw, 250px);
+  background: linear-gradient(180deg, #2a180a 0%, #150b04 100%);
+  border: 3px solid #e0b363;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.78),
+    0 0 22px rgba(224, 179, 99, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: cardSplashIn 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.15) both;
+}
+
+.card-splash-box.is-player {
+  border-color: #60a5fa;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78), 0 0 22px rgba(96, 165, 250, 0.45);
+}
+
+.card-splash-box.is-cpu {
+  border-color: #f87171;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78), 0 0 22px rgba(248, 113, 113, 0.45);
+}
+
+.card-splash-owner {
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-align: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  align-self: center;
+  color: #fff;
+}
+
+.card-splash-box.is-player .card-splash-owner {
+  background: #2563eb;
+}
+
+.card-splash-box.is-cpu .card-splash-owner {
+  background: #dc2626;
+}
+
+.card-splash-art {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 7px;
+  border: 2px solid #e0b363;
+  overflow: hidden;
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+}
+
+.card-splash-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-splash-name {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #fff6df;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.card-splash-short {
+  background: linear-gradient(180deg, #f6e6c6 0%, #e3c28d 100%);
+  color: #2b1708;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 6px;
+  line-height: 1.3;
+}
+
+.card-splash-skip {
+  font-size: 0.65rem;
+  color: rgba(255, 246, 223, 0.65);
+  text-align: center;
+}
+
+@keyframes cardSplashIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* =========================================================
+   トラップ設置時のスプラッシュ＆枠ハイライト演出
+========================================================= */
+.card-splash-box.is-trap-set {
+  border-color: #c084fc !important;
+  background: linear-gradient(180deg, #241236 0%, #11081c 100%) !important;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.8),
+    0 0 26px rgba(192, 132, 252, 0.55) !important;
+}
+
+.card-splash-box.is-trap-set .card-splash-owner {
+  background: #9333ea !important;
+}
+
+.card-splash-box.is-trap-set .card-splash-art {
+  border-color: #c084fc !important;
+  background: radial-gradient(circle, #3b1c5a 0%, #140921 100%) !important;
+}
+
+.card-splash-box.is-trap-set .card-splash-art img {
+  object-fit: contain !important;
+  padding: 6px;
+}
+
+.trap-slots-v2.trap-set-flash {
+  animation: trapSlotFlash 0.65s ease-out;
+}
+
+@keyframes trapSlotFlash {
+  0% {
+    filter: drop-shadow(0 0 0 rgba(192, 132, 252, 0));
+    transform: scale(1);
+  }
+  35% {
+    filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.95));
+    transform: scale(1.06);
+  }
+  100% {
+    filter: drop-shadow(0 0 0 rgba(192, 132, 252, 0));
+    transform: scale(1);
+  }
+}
+
+/* =========================================================
+   コスト変動ハイライト（緑＝割引 / 赤＝増加）
+========================================================= */
+#hand-area .card-cost.is-discounted,
+.card-v3 .card-cost.is-discounted {
+  background: radial-gradient(circle at 30% 30%, #86efac 0%, #22c55e 50%, #15803d 100%) !important;
+  color: #ffffff !important;
+  border-color: #dcfce7 !important;
+  box-shadow:
+    0 0 10px rgba(34, 197, 94, 0.95),
+    0 0 18px rgba(74, 222, 128, 0.7),
+    inset 0 1px 2px rgba(255, 255, 255, 0.8) !important;
+  animation: costDiscountPulse 1.2s ease-in-out infinite !important;
+}
+
+#hand-area .card-cost.is-increased,
+.card-v3 .card-cost.is-increased {
+  background: radial-gradient(circle at 30% 30%, #fca5a5 0%, #ef4444 50%, #991b1b 100%) !important;
+  color: #ffffff !important;
+  border-color: #fee2e2 !important;
+  box-shadow:
+    0 0 10px rgba(239, 68, 68, 0.95),
+    inset 0 1px 2px rgba(255, 255, 255, 0.7) !important;
+}
+
+@keyframes costDiscountPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+
+/* あおや：被ダメ時シールド獲得のバリア光＆専用ポップアップ */
+#player-panel.aoya-barrier-flash .player-craft-plate,
+#cpu-panel.aoya-barrier-flash .cpu-craft-plate {
+  animation: aoyaBarrierFlash 0.9s ease-out !important;
+}
+@keyframes aoyaBarrierFlash {
+  0% { filter: brightness(1); box-shadow: 0 0 0 1.5px #d9b36c; }
+  25% {
+    filter: brightness(1.22);
+    box-shadow:
+      0 0 0 4px #38bdf8,
+      0 0 28px 10px rgba(56, 189, 248, 0.95),
+      inset 0 0 28px rgba(250, 204, 21, 0.85);
+  }
+  100% { filter: brightness(1); box-shadow: 0 0 0 1.5px #d9b36c; }
+}
+
+.float-popup.popup-aoya-passive {
+  font-size: 0.92rem !important;
+  color: #fef08a !important;
+  background: rgba(14, 116, 144, 0.92);
+  border: 1.5px solid #7dd3fc;
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-top: -26px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* ホルモン：カットイン内のイラストがコテンと90度横転 */
+#cutin.cutin-horumon-oten .cutin-art {
+  animation: cutinHorumonOten 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+@keyframes cutinHorumonOten {
+  0%   { transform: rotate(0deg) scale(1); }
+  22%  { transform: rotate(90deg) scale(0.92); }
+  80%  { transform: rotate(90deg) scale(0.92); }
+  100% { transform: rotate(90deg) scale(0.92); }
+}
+
+/* ホルモン：最初からマナ8の紫オーラバッジ */
+.mana-stat-badge.horumon-mana-aura {
+  background: rgba(147, 51, 234, 0.25);
+  border: 1.5px solid #c084fc;
+  border-radius: 999px;
+  padding: 1px 7px 1px 3px;
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.85);
+  animation: horumonManaPulse 1.5s ease-in-out infinite;
+}
+.mana-stat-badge.horumon-mana-aura .mana-badge-value {
+  color: #581c87 !important;
+}
+@keyframes horumonManaPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(192, 132, 252, 0.7); }
+  50% { box-shadow: 0 0 16px rgba(168, 85, 247, 1); }
+}
+
+/* たいが：覚醒オーラ（12枚＝蒼 / 25枚＝黄金） */
+.player-craft-plate .square-avatar.taiga-aura-1,
+.cpu-craft-plate .square-avatar.taiga-aura-1 {
+  border-color: #38bdf8 !important;
+  box-shadow:
+    0 0 0 2px #bae6fd,
+    0 0 14px 3px rgba(56, 189, 248, 0.9),
+    inset 0 0 10px rgba(56, 189, 248, 0.5) !important;
+}
+
+.player-craft-plate .square-avatar.taiga-aura-2,
+.cpu-craft-plate .square-avatar.taiga-aura-2 {
+  border-color: #facc15 !important;
+  box-shadow:
+    0 0 0 2.5px #fef08a,
+    0 0 18px 5px rgba(250, 204, 21, 0.95),
+    0 0 30px 6px rgba(245, 158, 11, 0.65) !important;
+  animation: taigaGoldPulse 1.4s ease-in-out infinite !important;
+}
+
+@keyframes taigaGoldPulse {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(1.18); transform: scale(1.04); }
+}
+
+/* =========================================================
+   ファイアー「数を打つ」連撃フラッシュ＆コンボ表示
+========================================================= */
+#player-panel.fire-hit-flash .player-craft-plate,
+#cpu-panel.fire-hit-flash .cpu-craft-plate {
+  animation: fireHitFlash 0.22s ease-out !important;
+}
+@keyframes fireHitFlash {
+  0%   { filter: brightness(1.35); box-shadow: 0 0 0 3px #fb923c, 0 0 22px 6px rgba(249, 115, 22, 0.95); }
+  100% { filter: brightness(1);    box-shadow: 0 0 0 1.5px #d9b36c, 0 5px 12px rgba(0, 0, 0, 0.72); }
+}
+
+.float-popup.popup-fire-hit {
+  font-size: 1.05rem !important;
+  color: #fed7aa !important;
+  margin-top: -28px;
+  text-shadow: 0 0 10px #ea580c, -1.5px -1.5px 0 #7c2d12, 1.5px 1.5px 0 #7c2d12 !important;
+}
+
+/* =========================================================
+   拡大モーダル内：予想ダメージ表示（カードとボタンの間）
+========================================================= */
+.modal-dmg-preview {
+  display: none;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+  border: 2px solid #fca5a5;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  color: #fef08a;
+  font-size: 0.84rem;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   タイトル画面：モード選択ボタン（CPU戦 / オンライン対戦）
+========================================================= */
+.title-mode-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 4px 20px;
+}
+
+.mode-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 16px;
+  border-radius: 14px;
+  border: 3px solid #6b3b16;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  box-shadow:
+    0 0 0 2px #d9b36c,
+    0 6px 14px rgba(0, 0, 0, 0.55),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.mode-choice-btn.is-cpu {
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  color: #fffbeb;
+}
+
+.mode-choice-btn.is-online {
+  background: linear-gradient(180deg, #1d4e89 0%, #0f294d 100%);
+  color: #fffbeb;
+}
+
+.mode-choice-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.mode-choice-btn:active {
+  transform: translateY(2px);
+  filter: brightness(0.95);
+}
+
+.mode-choice-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+}
+
+.mode-choice-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mode-choice-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+.mode-choice-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fde68a;
+}

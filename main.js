@@ -1,42 +1,154 @@
-//card battle main logic
-
 //sound manager (plays mp3 if available, falls back to web audio api)
 const sound = {
     muted: false,
     bgm: null,
+    titleBgm: null,
     audioCtx: null,
-  
-    initBgm() {
-      if (this.bgm) return;
-      this.bgm = new Audio("sounds/bgm.mp3");
-      this.bgm.loop = true;
-      this.bgm.volume = 0.25;
+    seCache: {},
+    lastPlayedAt: {},
+    currentVoice: null,
+    actionVoiceVolume: 0.7, // アクションカード使用ボイスの基準音量（0.0〜1.0）
+    trapVoiceVolume: 0.8,   // トラップ発動ボイスの基準音量（0.0〜1.0）
+    winVoiceVolume: 0.85,   // 勝利時ボイスの基準音量（0.0〜1.0）
+    startVoiceVolume: 0.85, // 対戦開始ボイスの基準音量（0.0〜1.0）
+    passiveVoiceVolume: 0.85,  // パッシブ発動ボイスの基準音量（0.0〜1.0）
+    ultimateVoiceVolume: 0.9,  // 必殺技発動ボイスの基準音量（0.0〜1.0）
+    heroPowerVoiceVolume: 0.85, // ヒロパ発動ボイスの基準音量（0.0〜1.0）
+
+    fileMap: {
+      play: "sounds/se_play.mp3",
+      draw: "sounds/se_draw.mp3",
+      button: "sounds/se_button.mp3",
+      skill: "sounds/se_skill.mp3",
+      damage: "sounds/se_damage.mp3",
+      hangover_fail: "sounds/se_hangover_fail.mp3",
+      heal: "sounds/se_heal.mp3",
+      shield: "sounds/se_shield.mp3",
+      status_amenbo: "sounds/あめんぼ化現象.mov",
+      trap: "sounds/se_trap.mp3",
+      status_debuff: "sounds/se_status_debuff.mp3",
+      battle_start: "sounds/se_battle_start.mp3",
+      win: "sounds/se_win.mp3"
     },
-  
+
+    init() {
+      if (!this.bgm) {
+        this.bgm = new Audio("sounds/bgm.mp3");
+        this.bgm.loop = true;
+        this.bgm.volume = 0.25;
+        this.bgm.preload = "auto";
+      }
+      if (!this.titleBgm) {
+        this.titleBgm = new Audio("sounds/bgm_title.mp3");
+        this.titleBgm.loop = true;
+        this.titleBgm.volume = 0.25;
+        this.titleBgm.preload = "auto";
+      }
+      Object.entries(this.fileMap).forEach(([key, src]) => {
+        if (!this.seCache[key]) {
+          const audioItem = new Audio(src);
+          audioItem.preload = "auto";
+          this.seCache[key] = audioItem;
+          this.lastPlayedAt[key] = 0;
+        }
+      });
+    },
+
+    startTitleBgm() {
+      this.init();
+      this.stopBgm();
+      if (!this.muted) {
+        this.titleBgm.play().catch(() => {});
+      }
+    },
+
+    stopTitleBgm() {
+      if (!this.titleBgm) return;
+      this.titleBgm.pause();
+      this.titleBgm.currentTime = 0;
+    },
+
     startBgm() {
-      this.initBgm();
+      this.init();
+      this.stopTitleBgm();
+      if (!this.muted) {
+        this.bgm.play().catch(() => {});
+      }
+    },
+
+    stopBgm() {
+      if (!this.bgm) return;
+      this.bgm.pause();
+      this.bgm.currentTime = 0;
+    },
+
+    switchBgm(src, volume = 0.25, syncOnline = true) {
+      if (!src) return;
+      if (syncOnline && typeof online !== "undefined" && online.isHost()) {
+        online.pushEvent("bgm", { src, volume });
+      }
+      this.stopBgm();
+      this.stopTitleBgm();
+      this.bgm = new Audio(src);
+      this.bgm.loop = true;
+      this.bgm.volume = Math.max(0, Math.min(1, volume));
+      this.bgm.preload = "auto";
       if (!this.muted) {
         this.bgm.play().catch(() => {});
       }
     },
   
-    playSe(type) {
-      if (this.muted) return;
-      const fileMap = {
-        play: "sounds/se_play.mp3",
-        damage: "sounds/se_damage.mp3",
-        heal: "sounds/se_heal.mp3",
-        shield: "sounds/se_shield.mp3",
-        trap: "sounds/se_trap.mp3",
-        win: "sounds/se_win.mp3"
-      };
+    playSe(typeOrPath, onEnded = null) {
+        if (this.muted || !typeOrPath) return;
+        if (typeof online !== "undefined" && online.isHost() && typeOrPath !== "button") {
+          online.pushEvent("se", { key: typeOrPath });
+        }
+        const src = this.fileMap[typeOrPath] || typeOrPath;
+        const audio = new Audio(src);
+        audio.volume = 0.3;
+        if (onEnded) {
+          audio.addEventListener("ended", onEnded, { once: true });
+        }
+        audio.play().catch(() => {
+          if (this.fileMap[typeOrPath]) this.playBeep(typeOrPath);
+          if (onEnded) setTimeout(onEnded, 250);
+        });
+      },
+
+      playVoice(src, category = "action", customVolume = null, syncOnline = true) {
+        if (this.muted || !src) return;
+        if (syncOnline && typeof online !== "undefined" && online.isHost()) {
+          online.pushEvent("voice", { src, category, volume: customVolume });
+        }
   
-      const audio = new Audio(fileMap[type]);
-      audio.volume = 0.5;
-      audio.play().catch(() => {
-        this.playBeep(type);
-      });
-    },
+        const baseVol =
+          category === "trap" ? this.trapVoiceVolume
+          : category === "win" ? this.winVoiceVolume
+          : category === "start" ? this.startVoiceVolume
+          : category === "passive" ? this.passiveVoiceVolume
+          : category === "ultimate" ? this.ultimateVoiceVolume
+          : category === "heroPower" ? this.heroPowerVoiceVolume
+          : this.actionVoiceVolume;
+        const finalVol = Math.max(0, Math.min(1, typeof customVolume === "number" ? customVolume : baseVol));
+  
+        // 配列ならすべて同時に再生、単体ならそのまま再生
+        const sources = Array.isArray(src) ? src : [src];
+        sources.forEach(item => {
+          const path = typeof item === "string" ? item : item.src;
+          const vol = typeof item === "object" && typeof item.volume === "number" ? item.volume : finalVol;
+          const delay = typeof item === "object" && typeof item.delay === "number" ? item.delay : 0;
+          if (!path) return;
+  
+          const playOne = () => {
+            const audio = new Audio(path);
+            audio.volume = Math.max(0, Math.min(1, vol));
+            audio.play().catch(() => {});
+          };
+  
+          if (delay > 0) setTimeout(playOne, delay);
+          else playOne();
+        });
+      },
   
     playBeep(type) {
       try {
@@ -50,7 +162,7 @@ const sound = {
         gain.connect(ctx.destination);
   
         const now = ctx.currentTime;
-        if (type === "damage") {
+        if (type === "damage" || type === "hangover_fail") {
           osc.type = "sawtooth";
           osc.frequency.setValueAtTime(180, now);
           osc.frequency.exponentialRampToValueAtTime(60, now + 0.14);
@@ -58,7 +170,7 @@ const sound = {
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
           osc.start(now);
           osc.stop(now + 0.15);
-        } else if (type === "heal" || type === "shield") {
+        } else if (type === "heal" || type === "shield" || type === "status_amenbo") {
           osc.type = "sine";
           osc.frequency.setValueAtTime(520, now);
           osc.frequency.exponentialRampToValueAtTime(780, now + 0.14);
@@ -66,7 +178,7 @@ const sound = {
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
           osc.start(now);
           osc.stop(now + 0.15);
-        } else if (type === "trap") {
+        } else if (type === "trap" || type === "status_debuff" || type === "battle_start") {
           osc.type = "square";
           osc.frequency.setValueAtTime(440, now);
           osc.frequency.setValueAtTime(660, now + 0.08);
@@ -85,9 +197,9 @@ const sound = {
       } catch (_) {}
     }
   };
-  
-  //game state
-  const state = {
+
+//game state
+const state = {
     turn: 1,
     firstPlayer: "player",
     current: "player",
@@ -100,9 +212,13 @@ const sound = {
     player: null,
     cpu: null
   };
-  
+
+  function getOppLabel() {
+    return (typeof online !== "undefined" && online.enabled) ? "相手" : "CPU";
+  }
+
   let isSkillConfirm = false;
-  
+
   function createParticipant(leader) {
     return {
       leader,
@@ -144,10 +260,12 @@ const sound = {
       },
       turnAllCostMinus: 0,
       nextTurnHangover: false,
+      nextTurnDamageDealtMinus: 0,
       damageDealtMinusThisTurn: 0,
+      nextTurnCostPlus: 0,
+      turnCostPlus: 0
     };
   }
-
   //effective leader info (handles ruika's kuroto mode transformation)
 function getEffectiveLeader(actor) {
     const base = actor.leader;
@@ -162,7 +280,9 @@ function getEffectiveLeader(actor) {
         badgeClass: "badge-hp",
         skillCost: 2,
         skillName: "神の恵み",
-        desc: "【毎ターン1回 / 2マナ】HPを2回復し、次に使う攻撃カードのダメージを+3する。"
+        desc: "【毎ターン1回 / 2マナ】HPを2回復＆1枚ドローし、次に使う攻撃カードのダメージを+3する。",
+        winVoice:"sounds/ダンクロトwin.mov",
+        heroPowerVoice:"sounds/クロトwin.m4a"
       };
     }
     return base;
@@ -185,6 +305,9 @@ function getEffectiveLeader(actor) {
   
       if (discardCount >= 12 && !actor.taigaMilestone12Shown) {
         actor.taigaMilestone12Shown = true;
+        if (actor.leader.passiveVoice) {
+          sound.playVoice(actor.leader.passiveVoice, "passive", actor.leader.passiveVoiceVolume);
+        }
         addLog(`${who === "player" ? "あなた" : "CPU"}のたいがが覚醒（捨札12枚）！攻撃ダメージ+1！`, "system");
         await showCutin(
           "PASSIVE UP!",
@@ -195,11 +318,15 @@ function getEffectiveLeader(actor) {
       }
       if (discardCount >= 25 && !actor.taigaMilestone25Shown && !state.over) {
         actor.taigaMilestone25Shown = true;
-        addLog(`${who === "player" ? "あなた" : "CPU"}のたいがが完全覚醒（捨札25枚）！攻撃+2＆毎ターン最初の攻撃コスト-1！`, "system");
+        const maxVoice = actor.leader.passiveVoiceMax || actor.leader.passiveVoice;
+        if (maxVoice) {
+          sound.playVoice(maxVoice, "passive", actor.leader.passiveVoiceVolume);
+        }
+        addLog(`${who === "player" ? "あなた" : "CPU"}のたいがが完全覚醒（捨札25枚）！攻撃+2＆毎ターン+1ドロー＆初回攻撃コスト-1！`, "system");
         await showCutin(
           "MAX AWAKENING!!",
           "いつか大きな財産になる【極】",
-          "捨札25枚到達！攻撃ダメージ+2＆毎ターン最初の攻撃カードコスト-1！",
+          "捨札25枚到達！攻撃+2＆毎ターン+1ドロー＆最初の攻撃カードコスト-1！",
           actor.leader.image,
           "cutin-taiga-max"
         );
@@ -209,8 +336,11 @@ function getEffectiveLeader(actor) {
   
   //initialization and deck builders
   function initSelectScreen() {
+    const titleView = document.getElementById("title-mode-view");
     const typeView = document.getElementById("type-select-view");
     const leaderView = document.getElementById("leader-select-view");
+    const lobbyView = document.getElementById("online-lobby-view");
+    const typeNavBar = document.getElementById("type-nav-bar");
     const typeLabel = document.getElementById("selected-type-label");
     const subtitle = document.querySelector("#select-screen .subtitle");
   
@@ -219,10 +349,24 @@ function getEffectiveLeader(actor) {
       heroPower: "ヒロパ",
       ultimate: "必殺技"
     };
+
+    function showTitleMode() {
+      if (titleView) titleView.style.display = "flex";
+      if (typeView) typeView.style.display = "none";
+      if (leaderView) leaderView.style.display = "none";
+      if (lobbyView) lobbyView.style.display = "none";
+      if (subtitle) subtitle.textContent = "対戦モードを選んで授業開始！";
+    }
   
     function showTypeSelect() {
+      if (titleView) titleView.style.display = "none";
+      if (lobbyView) lobbyView.style.display = "none";
       typeView.style.display = "flex";
       leaderView.style.display = "none";
+      if (typeNavBar) {
+        const isOnline = typeof online !== "undefined" && online.enabled;
+        typeNavBar.style.display = isOnline ? "none" : "flex";
+      }
       if (subtitle) subtitle.textContent = "まずはスキルのタイプを選ぼう！";
     }
   
@@ -280,8 +424,13 @@ function getEffectiveLeader(actor) {
         `;
   
         btn.onclick = () => {
-          sound.startBgm();
-          sound.playSe("play");
+          sound.init();
+          sound.stopTitleBgm();
+          sound.playSe("button");
+          if (typeof online !== "undefined" && online.enabled) {
+            online.selectLeader(leader);
+            return;
+          }
           startGame(leader);
         };
         list.appendChild(btn);
@@ -290,17 +439,42 @@ function getEffectiveLeader(actor) {
   
     document.querySelectorAll(".type-choice-btn").forEach(btn => {
       btn.onclick = () => {
-        sound.playSe("play");
+        sound.playSe("button");
         showLeadersByType(btn.dataset.skillType);
       };
     });
   
+    const modeCpuBtn = document.getElementById("mode-cpu-btn");
+    if (modeCpuBtn) {
+      modeCpuBtn.onclick = () => {
+        sound.init();
+        sound.startTitleBgm();
+        sound.playSe("button");
+        showTypeSelect();
+      };
+    }
+
+    const backToTitleBtn = document.getElementById("back-to-title-btn");
+    if (backToTitleBtn) {
+      backToTitleBtn.onclick = () => {
+        sound.playSe("button");
+        showTitleMode();
+      };
+    }
+
     document.getElementById("back-to-type-btn").onclick = () => {
-      sound.playSe("play");
+      sound.playSe("button");
       showTypeSelect();
     };
   
-    showTypeSelect();
+    const selectScreen = document.getElementById("select-screen");
+    if (selectScreen) {
+      selectScreen.addEventListener("pointerdown", () => {
+        sound.startTitleBgm();
+      }, { once: true });
+    }
+
+    showTitleMode();
   }
   
   function buildDeck() {
@@ -333,7 +507,7 @@ function getMaxHand(actor) {
     return actor?.leader?.maxHand ?? GAME_CONFIG.maxHand;
   }
 
-function drawCards(who, count) {
+  function drawCards(who, count, silent = false) {
   const actor = state[who];
   let drawn = 0;
   for (let drawStep = 0; drawStep < count; drawStep++) {
@@ -358,7 +532,7 @@ function drawCards(who, count) {
   }
 
   if (drawn > 0 && !state.over) {
-    sound.playSe("play");
+    if (!silent) sound.playSe("draw");
     if (who === "cpu") {
       cpuJustDrew = true;
       clearTimeout(cpuDrawTimer);
@@ -390,8 +564,8 @@ function drawCards(who, count) {
   
     const playerInitHand = (playerFirst ? 4 : 5) + (playerLeader.initialHandBonus || 0);
     const cpuInitHand = (playerFirst ? 5 : 4) + (cpuLeader.initialHandBonus || 0);
-    drawCards("player", playerInitHand);
-    drawCards("cpu", cpuInitHand);
+    drawCards("player", playerInitHand, true);
+    drawCards("cpu", cpuInitHand, true);
   
     document.getElementById("select-screen").style.display = "none";
     document.getElementById("battle-screen").style.display = "flex";
@@ -409,6 +583,54 @@ function drawCards(who, count) {
     const firstMsg = `対戦開始！${playerFirst ? "あなたが先攻" : "CPUが先攻"}です。`;
     addLog(firstMsg, "system");
     startTurn(state.current);
+  }
+
+  async function startOnlineGame(hostLeaderId, guestLeaderId, firstRole) {
+    const isHost = online.isHost();
+    const myLeaderId = isHost ? hostLeaderId : guestLeaderId;
+    const oppLeaderId = isHost ? guestLeaderId : hostLeaderId;
+
+    const myLeader = LEADERS.find(l => l.id === myLeaderId) || LEADERS[0];
+    const oppLeader = LEADERS.find(l => l.id === oppLeaderId) || LEADERS[1];
+
+    state.player = createParticipant(myLeader);
+    state.cpu = createParticipant(oppLeader);
+    state.deck = buildDeck();
+    state.discard = [];
+    state.field = null;
+    state.turn = 1;
+    state.over = false;
+    state.selectedIndex = null;
+    state.busy = true;
+
+    const myFirst = (firstRole === online.role);
+    state.firstPlayer = myFirst ? "player" : "cpu";
+    state.current = state.firstPlayer;
+
+    if (isHost) {
+      const hostInitHand = (myFirst ? 4 : 5) + (myLeader.initialHandBonus || 0);
+      const guestInitHand = (myFirst ? 5 : 4) + (oppLeader.initialHandBonus || 0);
+      drawCards("player", hostInitHand, true);
+      drawCards("cpu", guestInitHand, true);
+    }
+
+    document.getElementById("select-screen").style.display = "none";
+    document.getElementById("battle-screen").style.display = "flex";
+    document.getElementById("log-box").innerHTML = "";
+    document.getElementById("action-ticker").innerHTML = "";
+    resetPlayedPiles();
+
+    renderAvatar(document.getElementById("player-avatar"), myLeader);
+    renderAvatar(document.getElementById("cpu-avatar"), oppLeader);
+    render();
+
+    await showStartIntro(myLeader, oppLeader, myFirst);
+    addLog(`オンライン対戦開始！${myFirst ? "あなたが先攻" : "相手が先攻"}です。`, "system");
+
+    online.startBattleSync();
+    if (isHost) {
+      startTurn(state.current);
+    }
   }
   
   function getCardCost(who, card) {
@@ -436,8 +658,12 @@ function drawCards(who, count) {
     }
     //chacha ultimate: reduce all card costs by 1 this turn (min 0, stacks with field)
     if (actor && actor.turnAllCostMinus > 0 && state.current === who) {
-        cost = Math.max(0, cost - actor.turnAllCostMinus);
+        cost = Math.max(1, cost - actor.turnAllCostMinus);
       }
+      //Xの大炎上: increase all card costs this turn
+    if (actor && actor.turnCostPlus > 0 && state.current === who) {
+      cost += actor.turnCostPlus;
+    }
     return cost;
   }
 
@@ -525,25 +751,19 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
         return;
       }
       target.statuses.yamiki = true;
-      sound.playSe("trap");
+      sound.playSe("status_debuff");
+      if (target.leader.id === "aoya" && target.leader.traitVoice) {
+        sound.playVoice(target.leader.traitVoice, "passive", target.leader.passiveVoiceVolume);
+      }
       pulseStatusPanel(targetKey, "status-pulse-yamiki");
       spawnPopup(targetKey, "💔 病み期", "status-yamiki");
-      showStatusToast("💔 病み期 付与！", `${targetLabel}：毎ターンHP-1・盾獲得不可`, "theme-yamiki");
-      addLog(`${targetLabel}は「病み期」になった！（毎ターンHP-1・シールド獲得不可）`, "system");
-  
-      //aoya trait: when opponent becomes yamiki, aoya also becomes yamiki
-      if (!fromAoyaEmpathy) {
-        const oppKey = targetKey === "player" ? "cpu" : "player";
-        const opp = state[oppKey];
-        if (opp && opp.leader.id === "aoya" && !opp.statuses.yamiki) {
-          addLog(`あおやの特性発動！相手の病み期に共鳴し、${oppKey === "player" ? "あなた" : "CPU"}も病み期になった！`, "system");
-          applyStatus(oppKey, "yamiki", true);
-        }
-      }
+      const yamikiDmgText = target.leader.id === "aoya" ? "毎ターンHP-3" : "毎ターンHP-1";
+      showStatusToast("💔 病み期 付与！", `${targetLabel}：${yamikiDmgText}・盾獲得不可`, "theme-yamiki");
+      addLog(`${targetLabel}は「病み期」になった！（${yamikiDmgText}・シールド獲得不可）`, "system");
     } else if (statusType === "amenbo") {
     const isRefresh = target.statuses.amenbo > 0;
     target.statuses.amenbo = 2;
-    sound.playSe("shield");
+    sound.playSe("status_amenbo");
     pulseStatusPanel(targetKey, "status-pulse-amenbo");
     spawnPopup(targetKey, "🍑 あめんぼ化", "status-amenbo");
     showStatusToast(
@@ -560,7 +780,7 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
   } else if (statusType === "hangover") {
     const isRefresh = Boolean(target.statuses.hangover);
     target.statuses.hangover = { turnsStarted: 0, failedUids: [] };
-    sound.playSe("trap");
+    sound.playSe("status_debuff");
     pulseStatusPanel(targetKey, "status-pulse-hangover");
     spawnPopup(targetKey, "🍺 二日酔い", "status-hangover");
     showStatusToast(
@@ -604,29 +824,75 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     return Boolean(actor?.statuses?.hangover?.failedUids?.includes(card.uid));
   }
   
+  function openStatusDetailModal(statusType, actor) {
+    sound.playSe("button");
+    if (statusType === "yamiki") {
+      openCardPreviewModal({
+        name: "病み期",
+        cost: "-",
+        emoji: "💔",
+        images:"images/特級呪物.jpg",
+        desc: "【効果】自分のターン開始時、シールドを貫通してHPが1減少する。また、新たにシールドを獲得できない。",
+        flavor: "【解除方法】HPを1以上回復する、または状態異常を解除するカード・スキルを使用する。"
+      }, "状態異常（永続）");
+    } else if (statusType === "amenbo") {
+      const remain = actor?.statuses?.amenbo || 0;
+      openCardPreviewModal({
+        name: "あめんぼ化現象",
+        cost: "-",
+        emoji: "🍑",
+        images:"images/あめんぼの狂乱.jpg",
+        desc: `【効果】自分の攻撃カードのダメージ+2、さらに自分が受けるダメージ+2。（残り ${remain} ターン）`,
+        flavor: "【解除方法】自分のターン終了時に残りターン-1（2ターン経過で自動解除）、または状態異常を解除するカード・スキルを使用する。"
+      }, "状態異常（2ターン）");
+    } else if (statusType === "hangover") {
+      const started = actor?.statuses?.hangover?.turnsStarted || 0;
+      const progress = started >= 1 ? "次の自ターン開始時に強制イベント「大阪駅で土下座」発動" : "付与後2回目の自ターン開始時に強制イベント「大阪駅で土下座」発動";
+      openCardPreviewModal({
+        name: "二日酔い",
+        cost: "-",
+        emoji: "🍺",
+        images:"images/初めてのオフ会.jpg",
+        desc: `【効果】カード使用時に50%で失敗する（マナ・カード消費なし／同ターン再使用不可）。${progress}（ターン全スキップ）。`,
+        flavor: "【解除方法】「炭酸水」（確定発動）、状態異常を解除するカード・スキル、または「大阪駅で土下座」終了時に解除。"
+      }, "状態異常（時間制限）");
+    }
+  }
+
   function renderStatusBar(barId, actor) {
     const barEl = document.getElementById(barId);
     if (!barEl || !actor) return;
-    const badges = [];
-  
+    barEl.innerHTML = "";
+
+    const items = [];
     if (actor.statuses.yamiki) {
-      badges.push(`<span class="status-pill is-yamiki" title="毎ターンHP-1・シールド獲得不可・HP回復で解除">病み期</span>`);
+      items.push({ type: "yamiki", cls: "is-yamiki", label: "病み期" });
     }
     if (actor.statuses.amenbo > 0) {
-      badges.push(`<span class="status-pill is-amenbo" title="攻撃+2・被ダメ+2">あめんぼ化(${actor.statuses.amenbo})</span>`);
+      items.push({ type: "amenbo", cls: "is-amenbo", label: `あめんぼ化(${actor.statuses.amenbo})` });
     }
     if (actor.statuses.hangover) {
       const nextDogeza = actor.statuses.hangover.turnsStarted >= 1 ? "次土下座" : "1/2";
-      badges.push(`<span class="status-pill is-hangover" title="カード50%失敗・炭酸水で解除">二日酔い(${nextDogeza})</span>`);
+      items.push({ type: "hangover", cls: "is-hangover", label: `二日酔い(${nextDogeza})` });
     }
-  
-    if (badges.length === 0) {
+
+    if (items.length === 0) {
       barEl.style.display = "none";
-      barEl.innerHTML = "";
       return;
     }
+
     barEl.style.display = "flex";
-    barEl.innerHTML = badges.join("");
+    items.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `status-pill ${item.cls}`;
+      btn.textContent = item.label;
+      btn.onclick = (event) => {
+        event.stopPropagation();
+        openStatusDetailModal(item.type, actor);
+      };
+      barEl.appendChild(btn);
+    });
   }
   
   //turn progression
@@ -643,6 +909,11 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     actor.turnAttackBonus = 0;
     actor.turnAllCostMinus = 0;
     actor.damageDealtMinusThisTurn = actor.nextTurnDamageDealtMinus || 0;
+    actor.turnCostPlus = actor.nextTurnCostPlus || 0;
+    actor.nextTurnCostPlus = 0;
+    if (actor.turnCostPlus > 0) {
+      addLog(`Xの大炎上の影響で、このターン${who === "player" ? "あなた" : "CPU"}が使うカードのコスト+${actor.turnCostPlus}！`, "system");
+    }
     actor.nextTurnDamageDealtMinus = 0;
     if (actor.damageDealtMinusThisTurn > 0) {
       addLog(`パリブのチキンの効果で、このターン${who === "player" ? "あなた" : "CPU"}が与えるダメージ-${actor.damageDealtMinusThisTurn}！`, "system");
@@ -672,12 +943,13 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     if (state.over) return;
     //1. yamiki fixed hp loss
     if (actor.statuses.yamiki) {
-        actor.hp = Math.max(0, actor.hp - 1);
-        sound.playSe("damage");
-        spawnPopup(who, "-1", "damage");
-        shakePanel(who);
-        addLog(`病み期の影響で${who === "player" ? "あなた" : "CPU"}のHPが1減少！（残HP: ${actor.hp}）`, "system");
-        if (actor.hp <= 0) {
+      const yamikiDmg = actor.leader.id === "aoya" ? 3 : 1;
+      actor.hp = Math.max(0, actor.hp - yamikiDmg);
+      sound.playSe("damage");
+      spawnPopup(who, `-${yamikiDmg}`, "damage");
+      shakePanel(who);
+      addLog(`病み期の影響で${who === "player" ? "あなた" : "CPU"}のHPが${yamikiDmg}減少！（残HP: ${actor.hp}）`, "system");
+      if (actor.hp <= 0) {
           const revived = await tryRuikaRevive(who);
           if (!revived) {
             finishGame(who === "cpu" ? "player" : "cpu");
@@ -704,6 +976,8 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     } else {
       if (actor.leader.id === "horumon") {
         actor.maxMana = manaCap;
+      } else if (actor.turnsTaken === 1) {
+        actor.maxMana = Math.min(manaCap, 2);
       } else {
         actor.maxMana = Math.min(manaCap, actor.maxMana + 1);
       }
@@ -723,6 +997,18 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     let drawCount = 1 + actor.nextTurnDrawBonus;
     actor.nextTurnDrawBonus = 0;
     if (state.field?.fieldEffect === "extraDraw1") drawCount += 1;
+    if (actor.leader.id === "taiga" && state.discard.length >= 25) {
+      drawCount += 1;
+    }
+    if (actor.leader.id === "aoya" && actor.shield > 0) {
+      drawCount += 1;
+      addLog(`あおやのパッシブ発動！シールド維持で追加1枚ドロー！`, who);
+    }
+    const oppForTrait = state[who === "player" ? "cpu" : "player"];
+    if (actor.leader.id === "rimuchi" && oppForTrait && actor.hp < oppForTrait.hp) {
+      drawCount += 1;
+      addLog(`りむちの特性発動！みんなに「よしよし」されて追加1枚ドロー！`, who);
+    }
 
     //low-hand relief draw when starting turn with 1 or fewer cards
     if (actor.hand.length <= 0) {
@@ -754,6 +1040,7 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     if (forcedDogeza) {
       state.busy = true;
       render();
+      sound.playVoice("sounds/大阪駅.m4a", "action", 0.9);
       addLog(
         `${who === "player" ? "あなた" : "CPU"}は大阪駅で土下座！このターンの行動をすべてスキップする。`,
         "system"
@@ -770,31 +1057,50 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
       return;
     }
     //horumon passive: skip every 3rd turn (3, 6, 9...) after drawing
+    //horumon passive: skip every 3rd turn (3, 6, 9...) after drawing
     if (actor.leader.id === "horumon" && actor.turnsTaken % 3 === 0) {
-        state.busy = true;
-        render();
-        addLog(
-          `${who === "player" ? "あなた" : "CPU"}のホルモンは「飽き性で横転」！${actor.turnsTaken}ターン目は行動不能。`,
-          "system"
-        );
-        await showCutin(
-          "PASSIVE",
-          "飽き性で横転",
-          `${actor.turnsTaken}ターン目は飽きてしまった！このターンは行動不能。`,
-          actor.leader.image
-        );
-        if (!state.over) {
-          endTurn();
-        }
-        return;
+      state.busy = true;
+      const horumonAvatar = document.getElementById(`${who}-avatar`);
+      if (horumonAvatar) {
+        horumonAvatar.classList.remove("horumon-oten");
+        void horumonAvatar.offsetWidth;
+        horumonAvatar.classList.add("horumon-oten");
       }
+      drawCards(who, 2);
+      render();
+      if (actor.leader.passiveVoice) {
+        sound.playVoice(actor.leader.passiveVoice, "passive", actor.leader.passiveVoiceVolume);
+      }
+      addLog(
+        `${who === "player" ? "あなた" : "CPU"}のホルモンは「飽き性で横転」！${actor.turnsTaken}ターン目は行動不能（代わりに2枚ドロー）。`,
+        "system"
+      );
+      await showCutin(
+        "PASSIVE",
+        "飽き性で横転",
+        `${actor.turnsTaken}ターン目は飽きて横転！行動不能の代わりに2枚ドロー！`,
+        actor.leader.image,
+        "cutin-horumon-oten"
+      );
+      if (!state.over) {
+        endTurn();
+      }
+      return;
+    }
   
-    if (who === "cpu") {
+      if (who === "cpu") {
         state.busy = true;
-        setTimeout(runCpuTurn, 1100);
+        if (typeof online !== "undefined" && online.isHost()) {
+          online.syncState();
+        } else {
+          setTimeout(runCpuTurn, 1100);
+        }
       } else {
         state.busy = false;
         render();
+        if (typeof online !== "undefined" && online.isHost()) {
+          online.syncState();
+        }
       }
   }
   
@@ -804,6 +1110,7 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     actor.turnAllCostMinus = 0;
     actor.turnAttackBonus = 0;
     actor.damageDealtMinusThisTurn = 0;
+    actor.turnCostPlus = 0;
   
     //decrement status durations at end of active player's turn
     if (actor.statuses.amenbo > 0) {
@@ -823,6 +1130,7 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
   
   //trap trigger handler
   //trap trigger handler
+  //trap trigger handler
   async function checkOppTraps(oppKey, triggerType, context = {}) {
     const opp = state[oppKey];
     const actorKey = oppKey === "player" ? "cpu" : "player";
@@ -838,31 +1146,29 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     const trap = opp.traps.splice(idx, 1)[0];
     state.discard.push(trap);
     sound.playSe("trap");
+    if (trap.voice) sound.playVoice(trap.voice, "trap", trap.voiceVolume);
     render();
 
     //prepare cut-in subtitle before showing cut-in
     const mirrorDraw = context.drawAmount || 1;
-    const mirrorHeal = context.healAmount || 2;
+    const mirrorHeal = Math.max(3, context.healAmount || 0);
+    const halfDmgHeal = Math.ceil((context.damageAmount || 0) / 2);
     const subMsgMap = {
-      trap_naniwo: `相手のドローに反応！同じ${mirrorDraw}枚を引いた！`,
-      trap_keiken: "次のターンのマナ+2！",
-      trap_hontoni: `共感してHPを${mirrorHeal}回復！`,
-      trap_akachan: "シールドを4獲得！",
-      trap_yumechi: "次のターン開始時にマナ+1＆追加1ドロー！",
-      trap_suzuro: "2回目の攻撃に反応！カードを2枚引いた！",
-      trap_naninani: "1枚ドロー＆相手に2ダメージ！",
+      trap_naniwo: `相手のドローに反応！同じ${mirrorDraw}枚引き、相手の次マナ-1！`,
+      trap_keiken: "次のターンのマナ+2＆1枚ドロー！",
+      trap_hontoni: `共感してHPを${mirrorHeal}回復＆1枚ドロー！`,
+      trap_akachan: `シールド+4＆受けたダメージの半分（${halfDmgHeal}）回復！`,
+      trap_yumechi: "次のターンマナ+2＆シールド+3！",
+      trap_suzuro: "2回目の攻撃を無効化！2枚ドロー＆相手に2ダメージ！",
+      trap_naninani: "1枚ドロー＆相手に2ダメージ＆相手の手札を1枚破棄！",
       trap_kaisan: "フィールドを即破壊＆2ダメージ！",
-      trap_taiyaki: "伏せたトラップを即破壊＆2ダメージ！",
-      trap_doshitan: "1枚ドロー＆次のターンマナ+1！",
-      trap_hiroshima: "広島焼き呼びに激怒！反撃4ダメージ！",
+      trap_doshitan: "状態異常を全解除＆1枚ドロー＆次ターンマナ+1！",
+      trap_hiroshima: "広島焼き呼びに激怒！反撃5ダメージ＆あめんぼ化！",
       trap_yousei: "ダメージ半減＆HP+3！",
-      trap_oten: "2枚目のカードに反応！3ダメージ！",
-      trap_nankashita: "ダメージ半減＆シールド+3！",
       trap_shogai: "攻撃を無効化し、反撃3ダメージ！",
       trap_babubabu: "シールドを破壊＆3ダメージ！",
-      trap_horror: "5ダメージ以上の攻撃を完全無効化！",
-      trap_btype: "ブチギレてお互いに4ダメージ！",
-      trap_ryunen: "相手の次ターンマナを半分（切り上げ）にする！",
+      trap_btype: "ブチギレてお互い4ダメージ＆相手の残りマナを0に！",
+      trap_ryunen: "相手の次ターンマナを半分＆相手の手札を1枚破棄！",
       trap_flying: "スローモーション回避！攻撃無効＆1ドロー！",
       trap_yamemashou: "ダメージ半減＆相手に「病み期」を付与！"
     };
@@ -878,29 +1184,46 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     let result = { cancelled: false, halved: false };
     const pendingStatuses = [];
 
+    const discardRandomOppCard = () => {
+      if (actor.hand.length <= 0) return;
+      const randIdx = Math.floor(Math.random() * actor.hand.length);
+      const removed = actor.hand.splice(randIdx, 1)[0];
+      if (removed) {
+        state.discard.push(removed);
+        addLog(`トラップの効果で相手の手札「${removed.name}」を破棄させた！`, oppKey);
+      }
+    };
+
     switch (trap.id) {
       case "trap_naniwo":
         drawCards(oppKey, mirrorDraw);
+        actor.nextTurnManaBonus -= 1;
         break;
       case "trap_keiken":
         opp.nextTurnManaBonus += 2;
+        drawCards(oppKey, 1);
         break;
       case "trap_hontoni":
         healActor(oppKey, mirrorHeal, false);
+        drawCards(oppKey, 1);
         break;
       case "trap_akachan":
         addShield(oppKey, 4);
+        if (halfDmgHeal > 0) healActor(oppKey, halfDmgHeal, false);
         break;
       case "trap_yumechi":
-        opp.nextTurnManaBonus += 1;
-        opp.nextTurnDrawBonus += 1;
+        opp.nextTurnManaBonus += 2;
+        addShield(oppKey, 3);
         break;
       case "trap_suzuro":
+        result.cancelled = true;
         drawCards(oppKey, 2);
+        await dealDamage(actorKey, 2, false);
         break;
       case "trap_naninani":
         drawCards(oppKey, 1);
         await dealDamage(actorKey, 2, false);
+        if (!state.over) discardRandomOppCard();
         break;
       case "trap_kaisan":
         if (state.field) {
@@ -909,29 +1232,22 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
         }
         await dealDamage(actorKey, 2, false);
         break;
-      case "trap_taiyaki":
-        if (actor.traps.length > 0) {
-          state.discard.push(actor.traps.pop());
-        }
-        await dealDamage(actorKey, 2, false);
-        break;
       case "trap_doshitan":
+        clearStatus(oppKey, "yamiki", trap.name);
+        clearStatus(oppKey, "amenbo", trap.name);
+        clearStatus(oppKey, "hangover", trap.name);
         drawCards(oppKey, 1);
         opp.nextTurnManaBonus += 1;
         break;
       case "trap_hiroshima":
-        await dealDamage(actorKey, 4, false);
+        await dealDamage(actorKey, 5, false);
+        if (!state.over) {
+          pendingStatuses.push({ targetKey: actorKey, statusType: "amenbo" });
+        }
         break;
       case "trap_yousei":
         result.halved = true;
         healActor(oppKey, 3, false);
-        break;
-      case "trap_oten":
-        await dealDamage(actorKey, 3, false);
-        break;
-      case "trap_nankashita":
-        result.halved = true;
-        addShield(oppKey, 3);
         break;
       case "trap_shogai":
         result.cancelled = true;
@@ -941,15 +1257,16 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
         actor.shield = 0;
         await dealDamage(actorKey, 3, false);
         break;
-      case "trap_horror":
-        result.cancelled = true;
-        break;
-      case "trap_btype":
-        await dealDamage(actorKey, 4, false);
-        if (!state.over) await dealDamage(oppKey, 4, false);
-        break;
+        case "trap_btype":
+          await dealDamage(actorKey, 4, false, false);
+          if (!state.over) await dealDamage(oppKey, 4, false, false);
+          if (!state.over) actor.mana = 0;
+          if (!state.over) await checkOppTraps(actorKey, "onDamaged", { damageAmount: 4 });
+          if (!state.over) await checkOppTraps(oppKey, "onDamaged", { damageAmount: 4 });
+          break;
       case "trap_ryunen":
         actor.nextTurnManaHalved = true;
+        discardRandomOppCard();
         break;
       case "trap_flying":
         result.cancelled = true;
@@ -971,7 +1288,6 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
 
     return result;
   }
-  
   //choose opponent cards to discard modal
   function openHandDiscardModal(oppHand, selectCount) {
     return new Promise(resolve => {
@@ -1271,6 +1587,9 @@ function openSelfDiscardModal(ownHand, maxCount) {
           let chosenIdx = 0;
           if (who === "player") {
             chosenIdx = await openDeckScryModal(candidates);
+          } else if (typeof online !== "undefined" && online.isHost()) {
+            const res = await online.requestGuestChoice("deckScry", { candidates });
+            chosenIdx = typeof res === "number" ? res : 0;
           } else {
             //cpu prefers tansansui if hungover, otherwise highest cost card
             const cureIdx = actor.statuses.hangover
@@ -1297,7 +1616,7 @@ function openSelfDiscardModal(ownHand, maxCount) {
           if (pickedCard) {
             if (actor.hand.length < getMaxHand(actor)) {
               actor.hand.push(pickedCard);
-              sound.playSe("play");
+              sound.playSe("draw");
               if (who === "player") {
                 recentPlayerDrawn.set(pickedCard.uid, 0);
                 setTimeout(() => recentPlayerDrawn.delete(pickedCard.uid), 650);
@@ -1415,6 +1734,9 @@ function openSelfDiscardModal(ownHand, maxCount) {
           let targetTrapIdx = 0;
           if (who === "player") {
             targetTrapIdx = await openTrapDestroyModal(opp.traps);
+          } else if (typeof online !== "undefined" && online.isHost()) {
+            const res = await online.requestGuestChoice("trapDestroy", { oppTraps: opp.traps });
+            targetTrapIdx = typeof res === "number" ? res : 0;
           } else {
             targetTrapIdx = Math.floor(Math.random() * opp.traps.length);
           }
@@ -1440,6 +1762,9 @@ function openSelfDiscardModal(ownHand, maxCount) {
         if (maxDiscard > 0) {
           if (who === "player") {
             chosenIndices = await openSelfDiscardModal(actor.hand, maxDiscard);
+          } else if (typeof online !== "undefined" && online.isHost()) {
+            const res = await online.requestGuestChoice("selfDiscard", { ownHand: actor.hand, maxDiscard });
+            chosenIndices = Array.isArray(res) ? res : [];
           } else {
             const ranked = actor.hand
               .map((handCard, handIdx) => ({ handIdx, cost: getCardCost("cpu", handCard) }))
@@ -1563,11 +1888,25 @@ function openSelfDiscardModal(ownHand, maxCount) {
       }
   
       if (!trapRes.cancelled && !state.over) {
-        for (const hitDmg of totalHits) {
+        const isMultiHit = totalHits.length > 1;
+        for (let hitIdx = 0; hitIdx < totalHits.length; hitIdx++) {
           if (state.over) break;
+          const hitDmg = totalHits[hitIdx];
           let finalDmg = trapRes.halved ? Math.ceil(hitDmg / 2) : hitDmg;
           if (actor.doubleDamageThisTurn) finalDmg *= 2;
+          if (isMultiHit) {
+            const oppPanel = document.getElementById(`${oppKey}-panel`);
+            if (oppPanel) {
+              oppPanel.classList.remove("fire-hit-flash");
+              void oppPanel.offsetWidth;
+              oppPanel.classList.add("fire-hit-flash");
+            }
+            spawnPopup(oppKey, `🔥 ${hitIdx + 1} HIT!`, "fire-hit");
+          }
           await dealDamage(oppKey, finalDmg, pierce);
+          if (isMultiHit && hitIdx < totalHits.length - 1 && !state.over) {
+            await sleep(180);
+          }
         }
       }
     }
@@ -1676,6 +2015,9 @@ function openSelfDiscardModal(ownHand, maxCount) {
       let chosenIndices = [];
       if (who === "player") {
         chosenIndices = await openHandDiscardModal(opp.hand, pickCount);
+      } else if (typeof online !== "undefined" && online.isHost()) {
+        const res = await online.requestGuestChoice("handDiscard", { oppHand: opp.hand, pickCount });
+        chosenIndices = Array.isArray(res) ? res : [];
       } else {
         const pool = opp.hand.map((_, idx) => idx);
         for (let pickStep = 0; pickStep < pickCount && pool.length > 0; pickStep++) {
@@ -1769,6 +2111,131 @@ function openSelfDiscardModal(ownHand, maxCount) {
     if (eff.nextTurnDraw) actor.nextTurnDrawBonus += eff.nextTurnDraw;
     if (eff.lockAttackThisTurn) actor.attackLockedThisTurn = true;
 
+    //Xの大炎上: increase opponent's card costs next turn
+    if (eff.oppNextTurnCostPlus && !state.over) {
+      opp.nextTurnCostPlus += eff.oppNextTurnCostPlus;
+      addLog(`次の相手ターン中、相手が使うすべてのカードのコスト+${eff.oppNextTurnCostPlus}！`, who);
+    }
+
+    //カピバラ: increase max HP and heal
+    if (eff.maxHpUpAndHeal && !state.over) {
+      actor.maxHp += eff.maxHpUpAndHeal;
+      addLog(`${who === "player" ? "あなた" : "CPU"}の最大HPが+${eff.maxHpUpAndHeal}された！（最大HP: ${actor.maxHp}）`, who);
+      const healed = healActor(who, eff.maxHpUpAndHeal, true);
+      if (healed > 0) {
+        await checkOppTraps(oppKey, "onHeal", { healAmount: healed });
+      }
+    }
+
+    //OBK48結成: shuffle own hand to deck and redraw same count
+    if (eff.shuffleOwnHandToDeck && !state.over) {
+      const ownLen = actor.hand.length;
+      if (ownLen > 0) {
+        state.deck.push(...actor.hand);
+        actor.hand = [];
+        state.deck = shuffle(state.deck);
+        const drawn = drawCards(who, ownLen);
+        addLog(`${who === "player" ? "あなた" : "CPU"}は手札${ownLen}枚を山札に戻して引き直した！`, who);
+        if (drawn > 0 && !state.over) {
+          await checkOppTraps(oppKey, "onActionDraw", { drawAmount: drawn });
+          if (!state.over) await checkOppTraps(oppKey, "onDraw");
+        }
+      } else {
+        addLog("戻せる手札がなかった！", "system");
+      }
+    }
+
+    //特級呪物: inflict yamiki, or deal pierce damage if already yamiki
+    if (eff.yamikiOrPierceDamage && !state.over) {
+      if (opp.statuses.yamiki) {
+        let dmg = eff.yamikiOrPierceDamage;
+        if (actor.doubleDamageThisTurn) dmg *= 2;
+        addLog(`相手はすでに病み期！特級呪物が炸裂しシールド無視の${dmg}ダメージ！`, who);
+        await dealDamage(oppKey, dmg, true);
+      } else {
+        applyStatus(oppKey, "yamiki");
+        await waitStatusToast();
+        if (!state.over) {
+          await checkOppTraps(oppKey, "onStatusInflict");
+        }
+      }
+    }
+
+    //りむちの寝返り: choose 1 card from opponent hand and steal it
+    if (eff.stealOppHandCard && !state.over) {
+      if (opp.hand.length === 0) {
+        addLog("相手の手札が0枚のため奪えなかった！", "system");
+      } else {
+        let targetIdx = 0;
+        if (who === "player") {
+          targetIdx = await openStealHandModal(opp.hand);
+        } else if (typeof online !== "undefined" && online.isHost()) {
+          const res = await online.requestGuestChoice("stealHand", { oppHand: opp.hand });
+          targetIdx = typeof res === "number" ? res : 0;
+        } else {
+          //cpu steals highest cost card
+          let bestCost = -1;
+          opp.hand.forEach((c, idx) => {
+            if (c.cost > bestCost) {
+              bestCost = c.cost;
+              targetIdx = idx;
+            }
+          });
+        }
+        if (targetIdx >= 0 && targetIdx < opp.hand.length) {
+          const stolen = opp.hand.splice(targetIdx, 1)[0];
+          if (actor.hand.length < getMaxHand(actor)) {
+            actor.hand.push(stolen);
+            sound.playSe("draw");
+            if (who === "player") {
+              recentPlayerDrawn.set(stolen.uid, 0);
+              setTimeout(() => recentPlayerDrawn.delete(stolen.uid), 650);
+            }
+            addLog(`${who === "player" ? "あなた" : "CPU"}は相手の手札から「${stolen.name}」を奪った！`, who);
+          } else {
+            state.discard.push(stolen);
+            addLog(`手札が満杯のため、奪った「${stolen.name}」は破棄された！`, who);
+          }
+        }
+      }
+    }
+
+    //もうあの人1人でよくないですか？: discard any number of cost>=3 cards, deal 4 dmg each
+    if (eff.discardHighCostForDamage && !state.over) {
+      const { minCost, dmgPerCard } = eff.discardHighCostForDamage;
+      const eligible = actor.hand
+        .map((c, idx) => ({ card: c, idx }))
+        .filter(item => item.card.cost >= minCost);
+
+      if (eligible.length === 0) {
+        addLog(`手札にコスト${minCost}以上のカードがなかった！`, "system");
+      } else {
+        let chosenIndices = [];
+        if (who === "player") {
+          chosenIndices = await openHighCostDiscardModal(actor.hand, minCost, dmgPerCard);
+        } else if (typeof online !== "undefined" && online.isHost()) {
+          const res = await online.requestGuestChoice("highCostDiscard", { ownHand: actor.hand, minCost, dmgPerCard });
+          chosenIndices = Array.isArray(res) ? res : [];
+        } else {
+          //cpu discards up to 3 eligible cards
+          chosenIndices = eligible.slice(0, 3).map(item => item.idx);
+        }
+
+        if (chosenIndices.length > 0) {
+          chosenIndices.sort((a, b) => b - a).forEach(idx => {
+            const removed = actor.hand.splice(idx, 1)[0];
+            if (removed) state.discard.push(removed);
+          });
+          let totalDmg = chosenIndices.length * dmgPerCard;
+          if (actor.doubleDamageThisTurn) totalDmg *= 2;
+          addLog(`コスト${minCost}以上のカードを${chosenIndices.length}枚捨てて、相手に${totalDmg}ダメージ！`, who);
+          await dealDamage(oppKey, totalDmg, false);
+        } else {
+          addLog("カードを捨てなかったためダメージは発生しなかった。", "system");
+        }
+      }
+    }
+
     //paribu chicken: reduce opponent's damage dealt on their next turn
     if (eff.oppNextTurnDamageMinus && !state.over) {
         opp.nextTurnDamageDealtMinus += eff.oppNextTurnDamageMinus;
@@ -1780,6 +2247,9 @@ function openSelfDiscardModal(ownHand, maxCount) {
         let targetKey = oppKey;
         if (who === "player") {
           targetKey = await openAmenboTargetModal();
+        } else if (typeof online !== "undefined" && online.isHost()) {
+          const res = await online.requestGuestChoice("amenboTarget");
+          targetKey = (res === "player" || res === "cpu") ? res : oppKey;
         } else {
           const hasAtkInHand = actor.hand.some(c => isAttackCard(c));
           targetKey = (hasAtkInHand && actor.hp >= 12) ? "cpu" : "player";
@@ -1845,7 +2315,7 @@ function openSelfDiscardModal(ownHand, maxCount) {
       actor.statuses.hangover.failedUids.push(card.uid);
       closeCardModal();
       state.selectedIndex = null;
-      sound.playSe("damage");
+      sound.playSe("hangover_fail");
       pulseStatusPanel(who, "drunk-wobble");
       spawnPopup(who, "🍺 失敗！", "status-hangover");
       showStatusToast(
@@ -1886,8 +2356,8 @@ function openSelfDiscardModal(ownHand, maxCount) {
       if (state.over) return;
     }
   
-    //check cost >= 4 trap
-    if (cost >= 4) {
+    //check cost >= 3 trap
+    if (cost >= 3) {
       await checkOppTraps(oppKey, "onHighCost");
       if (state.over) return;
     }
@@ -1904,10 +2374,25 @@ function openSelfDiscardModal(ownHand, maxCount) {
   
     //trap placement
     if (card.type === "trap") {
+      await showCardSplash(who, {
+        name: "トラップをセット！",
+        image: "images/card-back.png",
+        emoji: "🪤",
+        short: "条件を満たすと発動する伏せカード",
+        isTrapSet: true
+      });
+      if (state.over) return;
       actor.traps.push(card);
       const msg = `${who === "player" ? "あなた" : "CPU"}はトラップを1枚伏せた。`;
       addLog(msg, who);
       setTicker(msg);
+      render();
+      const trapSlotsEl = document.getElementById(`${who}-traps`);
+      if (trapSlotsEl) {
+        trapSlotsEl.classList.remove("trap-set-flash");
+        void trapSlotsEl.offsetWidth;
+        trapSlotsEl.classList.add("trap-set-flash");
+      }
       await checkOppTraps(oppKey, "onTrapSet");
       render();
       return;
@@ -1915,17 +2400,31 @@ function openSelfDiscardModal(ownHand, maxCount) {
   
     //field placement
     if (card.type === "field") {
+      await showCardSplash(who, card);
+      if (state.over) return;
       if (state.field) state.discard.push(state.field);
       state.field = card;
       const msg = `${who === "player" ? "あなた" : "CPU"}はフィールド「${card.name}」を展開！`;
       addLog(msg, who);
       setTicker(msg);
       await checkOppTraps(oppKey, "onField");
+      if (!state.over && state.field === card) {
+        if (card.fieldEffect === "turnShield2") {
+          addShield(who, 2);
+        } else if (card.fieldEffect === "regen2") {
+          healActor(who, 2, false);
+        } else {
+          drawCards(who, 1);
+        }
+      }
       render();
       return;
     }
   
     //action card execution
+    if (card.voice) sound.playVoice(card.voice, "action", card.voiceVolume);
+    await showCardSplash(who, card);
+    if (state.over) return;
     state.discard.push(card);
     actor.playedActions.push(card);
     recordPlayedCard(who, card);
@@ -1972,10 +2471,17 @@ function openSelfDiscardModal(ownHand, maxCount) {
     actor.mana -= leader.skillCost;
     actor.skillUsedThisTurn = true;
     actor.skillUsesLeft--;
-    sound.playSe("play");
+    sound.playSe(leader.se || "skill");
 
     if (leader.skillType === "ultimate") {
+      if (leader.ultimateVoice) {
+        sound.playVoice(leader.ultimateVoice, "ultimate", leader.ultimateVoiceVolume);
+      }
       await showCutin("ULTIMATE SKILL!", leader.skillName, leader.desc, leader.image);
+    } else if (leader.skillType === "heroPower") {
+      if (leader.heroPowerVoice) {
+        sound.playVoice(leader.heroPowerVoice, "heroPower", leader.heroPowerVoiceVolume);
+      }
     }
 
     switch (leader.id) {
@@ -2004,7 +2510,17 @@ function openSelfDiscardModal(ownHand, maxCount) {
           for (let hitIdx = 0; hitIdx < hits && !state.over; hitIdx++) {
             let hitDmg = 1 + (hitIdx === 0 ? firstHitBonus : 0);
             if (actor.doubleDamageThisTurn) hitDmg *= 2;
+            const oppPanel = document.getElementById(`${oppKey}-panel`);
+            if (oppPanel) {
+              oppPanel.classList.remove("fire-hit-flash");
+              void oppPanel.offsetWidth;
+              oppPanel.classList.add("fire-hit-flash");
+            }
+            spawnPopup(oppKey, `🔥 ${hitIdx + 1} HIT!`, "fire-hit");
             await dealDamage(oppKey, hitDmg, false);
+            if (hitIdx < hits - 1 && !state.over) {
+              await sleep(180);
+            }
           }
           break;
         }
@@ -2017,29 +2533,39 @@ function openSelfDiscardModal(ownHand, maxCount) {
             break;
           }
   
-        case "amenbo": {
-          const highHp = actor.hp >= 10;
-          await showCutin(
-            "HERO POWER!",
-            leader.skillName,
-            highHp
-              ? "HP10以上！シールド+3＆相手にあめんぼ化現象を付与！"
-              : "HP10未満！圧倒的防御力でシールド+5！",
-            leader.image
-          );
-          if (state.over) break;
+          case "amenbo": {
+            await showCutin(
+              "HERO POWER!",
+              leader.skillName,
+              "シールド+2＆相手にあめんぼ化現象を付与！（盾5以上でケツドロップ炸裂！）",
+              leader.image
+            );
+            if (state.over) break;
   
-          if (highHp) {
-            addShield(who, 3);
+            addShield(who, 2);
             applyStatus(oppKey, "amenbo");
-            addLog("あめんぼの「でかいケツで解決！」発動！シールド+3＆相手にあめんぼ化現象を付与！", who);
+            addLog("あめんぼの「でかいケツで解決！」発動！シールド+2＆相手にあめんぼ化現象を付与！", who);
             await waitStatusToast();
-          } else {
-            addShield(who, 5);
-            addLog("あめんぼの「でかいケツで解決！」発動！HP10未満のためシールド+5！", who);
+  
+            if (!state.over && actor.shield >= 5) {
+              const dropDmg = actor.shield;
+              actor.shield = 0;
+              render();
+              await showCutin(
+                "HIP DROP!!",
+                "ケツドロップ炸裂！",
+                `自重に耐えきれずシールド${dropDmg}を全消費！相手に${dropDmg}ダメージ！`,
+                leader.image
+              );
+              if (!state.over) {
+                let finalDmg = dropDmg;
+                if (actor.doubleDamageThisTurn) finalDmg *= 2;
+                addLog(`あめんぼのケツドロップ炸裂！シールド${dropDmg}を全消費して相手に${finalDmg}ダメージ！`, who);
+                await dealDamage(oppKey, finalDmg, false);
+              }
+            }
+            break;
           }
-          break;
-        }
   
         case "kyabana": {
             clearStatus(who, "yamiki", leader.skillName);
@@ -2060,13 +2586,18 @@ function openSelfDiscardModal(ownHand, maxCount) {
         case "uzucha": {
           let choice = 3;
           if (who === "player") {
-            //cpu chooses the least painful option among 1 (take 4 dmg), 2 (discard 2), 3 (uzucha +4 shield)
-            if (opp.hp + opp.shield <= 4) {
-              choice = opp.hand.length >= 2 ? 2 : 3;
-            } else if (opp.hand.length >= 5) {
-              choice = 2;
+            if (typeof online !== "undefined" && online.isHost()) {
+              const res = await online.requestGuestChoice("uzucha", { oppHandLen: opp.hand.length });
+              choice = (res === 1 || res === 2 || res === 3) ? res : 3;
             } else {
-              choice = Math.random() < 0.5 ? 3 : 1;
+              //cpu chooses the least painful option among 1 (take 4 dmg), 2 (discard 2), 3 (uzucha +4 shield)
+              if (opp.hp + opp.shield <= 4) {
+                choice = opp.hand.length >= 2 ? 2 : 3;
+              } else if (opp.hand.length >= 5) {
+                choice = 2;
+              } else {
+                choice = Math.random() < 0.5 ? 3 : 1;
+              }
             }
           } else {
             //player chooses when cpu uzucha uses the skill
@@ -2101,41 +2632,83 @@ function openSelfDiscardModal(ownHand, maxCount) {
         }
   
         case "renzan": {
-            addLog("連山の必殺技「人生」発動！6ダメージ＆マナ全回復（次ターン二日酔い）！", who);
-            await dealDamage(oppKey, actor.doubleDamageThisTurn ? 12 : 6, false);
-            if (!state.over) {
-              actor.mana = actor.maxMana;
-              actor.nextTurnHangover = true;
+          addLog("連山の必殺技「人生」発動！6ダメージ＆2ドロー＆マナ全回復（次ターン二日酔い）！", who);
+          await dealDamage(oppKey, actor.doubleDamageThisTurn ? 12 : 6, false);
+          if (!state.over) {
+            drawCards(who, 2);
+            actor.mana = actor.maxMana;
+            actor.nextTurnHangover = true;
+          }
+          break;
+        }
+  
+          case "ruika": {
+            if (actor.kurotoMode) {
+              await showCutin(
+                "HERO POWER!",
+                leader.skillName,
+                "HPを2回復＆1枚ドロー！さらに次の攻撃カードのダメージ+3！",
+                leader.image
+              );
+              if (state.over) break;
+              healActor(who, 2, false);
+              drawCards(who, 1);
+              actor.kurotoNextAttackPlus3 = true;
+              addLog(`${who === "player" ? "あなた" : "CPU"}の「神の恵み」発動！HP+2＆1ドロー＆次の攻撃カードダメージ+3！`, who);
             }
             break;
           }
   
-        case "ruika": {
-          if (actor.kurotoMode) {
-            healActor(who, 2, false);
-            actor.kurotoNextAttackPlus3 = true;
-            addLog(`${who === "player" ? "あなた" : "CPU"}の「神の恵み」発動！HP+2＆次の攻撃カードダメージ+3！`, who);
-          }
-          break;
-        }
+          case "rimuchi": {
+            await showCutin(
+              "HERO POWER!",
+              leader.skillName,
+              "りむちが泣き出した！相手はどうやってあやす…？",
+              leader.image
+            );
+            if (state.over) break;
   
-        case "rimuchi": {
-          if (actor.hand.length > 0) {
-            const selfIdx = Math.floor(Math.random() * actor.hand.length);
-            const selfDiscarded = actor.hand.splice(selfIdx, 1)[0];
-            state.discard.push(selfDiscarded);
-            addLog(`${who === "player" ? "あなた" : "CPU"}の手札「${selfDiscarded.name}」がランダムに捨てられた！`, who);
+            let choice = 2;
+            if (who === "player") {
+              if (typeof online !== "undefined" && online.isHost()) {
+                const res = await online.requestGuestChoice("rimuchi", { oppHandLen: opp.hand.length });
+                choice = (res === 1 || res === 2) ? res : 2;
+              } else {
+                //cpu choice: give 1 card if hand is plentiful and rimuchi is low HP, otherwise heal
+                if (opp.hand.length === 0) {
+                  choice = 2;
+                } else if (actor.hp >= actor.maxHp - 1) {
+                  choice = 2;
+                } else {
+                  choice = opp.hand.length >= 5 ? 1 : 2;
+                }
+              }
+            } else {
+              choice = await openRimuchiChoiceModal(opp.hand.length);
+            }
+            if (state.over) break;
+  
+            if (choice === 1 && opp.hand.length > 0) {
+              const randIdx = Math.floor(Math.random() * opp.hand.length);
+              const gifted = opp.hand.splice(randIdx, 1)[0];
+              if (actor.hand.length < getMaxHand(actor)) {
+                actor.hand.push(gifted);
+                sound.playSe("draw");
+                if (who === "player") {
+                  recentPlayerDrawn.set(gifted.uid, 0);
+                  setTimeout(() => recentPlayerDrawn.delete(gifted.uid), 650);
+                }
+                addLog(`りむちの「赤ちゃんだからしょうがない」！相手から「${gifted.name}」をもらった！`, who);
+              } else {
+                state.discard.push(gifted);
+                addLog(`手札が満杯のため、もらった「${gifted.name}」は破棄された！`, who);
+              }
+            } else {
+              healActor(who, 3, false);
+              addLog(`りむちの「赤ちゃんだからしょうがない」！相手にあやされてHP+3回復！`, who);
+            }
+            break;
           }
-          if (opp.hand.length > 0) {
-            const oppIdx = Math.floor(Math.random() * opp.hand.length);
-            const oppDiscarded = opp.hand.splice(oppIdx, 1)[0];
-            state.discard.push(oppDiscarded);
-            addLog(`${oppKey === "player" ? "あなた" : "CPU"}の手札「${oppDiscarded.name}」がランダムに捨てられた！`, who);
-          }
-          drawCards(who, 2);
-          addLog(`${who === "player" ? "あなた" : "CPU"}の「赤ちゃんだからしょうがない」発動！2枚ドロー！`, who);
-          break;
-        }
       }
 
     if (!state.over) {
@@ -2158,20 +2731,24 @@ async function tryRuikaRevive(targetKey) {
     target.hp = 1;
     const kurotoLeader = getEffectiveLeader(target);
     renderAvatar(document.getElementById(`${targetKey}-avatar`), kurotoLeader);
+    sound.switchBgm("sounds/bgm_kuroto.mp3", 0.8);
+    if (target.leader.passiveVoice) {
+      sound.playVoice(target.leader.passiveVoice, "passive", target.leader.passiveVoiceVolume);
+    }
     await showCutin(
       "CONTINUE! → 檀黎斗モード",
       "檀黎斗神の恵みを受け取れぇ！",
-      "HP1で耐えてHP+3回復！檀黎斗モードに変身した！",
+      "HP1で耐えてHP+6回復！檀黎斗モードに変身した！",
       kurotoLeader.image
     );
-    healActor(targetKey, 3, false);
+    healActor(targetKey, 6, false);
     addLog(`${targetKey === "player" ? "あなた" : "CPU"}のるいかはコンティニューし、檀黎斗モードに変身した！`, "system");
     render();
     return true;
   }
 
   //damage, heal, shield and finish
-  async function dealDamage(targetKey, amount, pierce = false) {
+  async function dealDamage(targetKey, amount, pierce = false, checkDamagedTrap = true) {
     if (amount <= 0 || state.over) return;
     //apply paribu chicken debuff when active turn player deals damage to opponent
     const attacker = state[state.current];
@@ -2210,10 +2787,22 @@ async function tryRuikaRevive(targetKey) {
       //on-damaged leader passive: aoya only (max 2 triggers per turn)
       if (target.leader.id === "aoya" && target.aoyaShieldTriggersThisTurn < 2) {
         target.aoyaShieldTriggersThisTurn += 1;
+        if (target.leader.passiveVoice) {
+          sound.playVoice(target.leader.passiveVoice, "passive", target.leader.passiveVoiceVolume);
+        }
+        const aoyaPanel = document.getElementById(`${targetKey}-panel`);
+        if (aoyaPanel) {
+          aoyaPanel.classList.remove("aoya-barrier-flash");
+          void aoyaPanel.offsetWidth;
+          aoyaPanel.classList.add("aoya-barrier-flash");
+        }
         addShield(targetKey, 1);
+        spawnPopup(targetKey, "🐻 みんなが幸せなら…", "aoya-passive");
       }
   
-      await checkOppTraps(targetKey, "onDamaged");
+      if (checkDamagedTrap) {
+        await checkOppTraps(targetKey, "onDamaged", { damageAmount: amount });
+      }
   }
   
   function healActor(targetKey, amount, isFromCard = true) {
@@ -2253,10 +2842,21 @@ async function tryRuikaRevive(targetKey) {
   
   function finishGame(winner) {
     state.over = true;
+    if (typeof online !== "undefined" && online.isHost()) {
+      online.syncState(winner === "player" ? "host" : "guest");
+    }
     render();
+    sound.stopBgm();
     const modal = document.getElementById("result-modal");
     const title = document.getElementById("result-title");
     const sub = document.getElementById("result-sub");
+    const winLeader = state[winner] ? getEffectiveLeader(state[winner]) : null;
+    if (winLeader?.winVoice) {
+      setTimeout(() => {
+        sound.playVoice(winLeader.winVoice, "win", winLeader.winVoiceVolume, false);
+      }, 300);
+    }
+
     if (winner === "player") {
       sound.playSe("win");
       title.textContent = "YOU WIN!";
@@ -2336,8 +2936,8 @@ async function tryRuikaRevive(targetKey) {
   function getLeaderTrait(leader) {
     if (!leader) return null;
     if (leader.id === "aoya") {
-        return { kind: "demerit", text: "相手が病み期になると自分も病み期" };
-      }
+      return { kind: "demerit", text: "病み期のダメージが-3になる" };
+    }
       if (leader.id === "uzucha") {
         return { kind: "demerit", text: `手札上限${leader.maxHand || 6}枚` };
       }
@@ -2349,9 +2949,12 @@ async function tryRuikaRevive(targetKey) {
       return { kind: "merit", text: `最大マナ上限${cap}` };
     }
     if (leader.id === "horumon") {
-        return { kind: "merit", text: "最初から最大マナ8" };
-      }
-    return null;
+      return { kind: "merit", text: "最初から最大マナ8" };
+    }
+  if (leader.id === "rimuchi") {
+      return { kind: "merit", text: "ターン開始時、HPが相手より低ければ1ドロー" };
+    }
+  return null;
   }
   
   function renderLeaderTrait(stripId, textId, leader) {
@@ -2404,7 +3007,7 @@ async function tryRuikaRevive(targetKey) {
     //update header counters
     const turnBadge = document.getElementById("turn-badge");
     if (turnBadge) {
-      turnBadge.textContent = `ターン ${state.turn}（${state.current === "player" ? "あなた" : "CPU"}）`;
+      turnBadge.textContent = `ターン ${state.turn}（${state.current === "player" ? "あなた" : getOppLabel()}）`;
     }
     const deckCountEl = document.getElementById("deck-count");
     const discardCountEl = document.getElementById("discard-count");
@@ -2488,6 +3091,20 @@ async function tryRuikaRevive(targetKey) {
     renderLeaderTrait("player-trait-strip", "player-trait-text", playerLeader);
     renderStatusBar("player-status-bar", player);
 
+    //たいが覚醒オーラ＆ホルモンマナオーラ
+    [["player", player], ["cpu", cpu]].forEach(([key, actorObj]) => {
+      const avEl = document.getElementById(`${key}-avatar`);
+      if (avEl) {
+        const bonus = getTaigaAttackBonus(actorObj);
+        avEl.classList.toggle("taiga-aura-1", bonus === 1);
+        avEl.classList.toggle("taiga-aura-2", bonus >= 2);
+      }
+      const manaBadgeEl = document.getElementById(`${key}-mana-badge`);
+      if (manaBadgeEl) {
+        manaBadgeEl.classList.toggle("horumon-mana-aura", actorObj.leader.id === "horumon");
+      }
+    });
+
     //update skill and end-turn buttons
     const skillBtn = document.getElementById("skill-btn");
     skillBtn.classList.remove("is-passive");
@@ -2526,7 +3143,7 @@ async function tryRuikaRevive(targetKey) {
           : (state.field.emoji || "🏫");
         document.getElementById("field-thumb").innerHTML = thumbHtml;
         document.getElementById("field-name").textContent = state.field.name;
-        document.getElementById("field-desc").textContent = state.field.desc;
+        document.getElementById("field-desc").textContent = state.field.short || state.field.desc;
       } else {
         fieldEl.className = "field-card-v2 empty";
         document.getElementById("field-thumb").textContent = "🏫";
@@ -2582,11 +3199,12 @@ async function tryRuikaRevive(targetKey) {
           ? `<div class="hangover-fail-stamp">🍺 失敗</div>`
           : "";
     
-        div.innerHTML = `
-          <div class="card-v3-head">
-            <div class="card-cost">${cost}</div>
-            <div class="card-v3-type">${typeLabelMap[card.type] || ""}</div>
-          </div>
+          const costStateCls = cost < card.cost ? " is-discounted" : cost > card.cost ? " is-increased" : "";
+          div.innerHTML = `
+            <div class="card-v3-head">
+              <div class="card-cost${costStateCls}">${cost}</div>
+              <div class="card-v3-type">${typeLabelMap[card.type] || ""}</div>
+            </div>
           <div class="card-thumb">${thumbHtml}</div>
           <div class="card-name">${card.name}</div>
           <div class="card-short">${card.short}</div>
@@ -2657,9 +3275,10 @@ async function tryRuikaRevive(targetKey) {
       const thumbHtml = card.image
         ? `<img src="${card.image}" alt="${card.name}" />`
         : (card.emoji || "🪤");
-      slot.innerHTML = `
+        slot.innerHTML = `
         <div class="trap-card-art">${thumbHtml}</div>
-        <div class="trap-card-ribbon">${card.name}</div>
+        <div class="trap-card-name">${card.name}</div>
+        <div class="trap-card-short">${card.short || card.desc || ""}</div>
       `;
       slot.onclick = () => openTrapPreviewModal(card);
       el.appendChild(slot);
@@ -2685,9 +3304,10 @@ async function tryRuikaRevive(targetKey) {
     document.getElementById("modal-art").innerHTML = card.image
       ? `<img src="${card.image}" alt="${card.name}" />`
       : (card.emoji || "🃏");
-    document.getElementById("modal-name").textContent = card.name;
+      document.getElementById("modal-name").textContent = card.name;
     document.getElementById("modal-desc").textContent = card.desc;
     document.getElementById("modal-flavor").textContent = card.flavor || "";
+    setModalDamagePreview(getCardDamagePreviewText(card));
   
     const playBtn = document.getElementById("modal-play-btn");
     playBtn.style.display = "";
@@ -2764,6 +3384,7 @@ async function tryRuikaRevive(targetKey) {
     document.getElementById("modal-prev-btn").style.display = "none";
     document.getElementById("modal-next-btn").style.display = "none";
     setCardModalHintVisible(false);
+    setModalDamagePreview(getSkillDamagePreviewText(player, leader));
     document.getElementById("card-modal").style.display = "flex";
   }
   
@@ -2783,6 +3404,7 @@ async function tryRuikaRevive(targetKey) {
     document.getElementById("modal-prev-btn").style.display = "none";
     document.getElementById("modal-next-btn").style.display = "none";
     setCardModalHintVisible(false);
+    setModalDamagePreview("");
     document.getElementById("card-modal").style.display = "flex";
   }
   
@@ -2806,6 +3428,7 @@ async function tryRuikaRevive(targetKey) {
     document.getElementById("modal-prev-btn").style.display = "none";
     document.getElementById("modal-next-btn").style.display = "none";
     setCardModalHintVisible(false);
+    setModalDamagePreview("");
     document.getElementById("card-modal").style.display = "flex";
   }
   
@@ -2917,7 +3540,7 @@ async function tryRuikaRevive(targetKey) {
   
   function openPlayedHistoryModal(who) {
     const pile = playedPileState[who];
-    const ownerName = who === "player" ? "あなた" : "CPU";
+    const ownerName = who === "player" ? "あなた" : getOppLabel();
   
     const sections = [];
     if (pile.current.length > 0) {
@@ -3024,7 +3647,7 @@ async function tryRuikaRevive(targetKey) {
     if (state.selectedIndex === null) return;
     const nextIdx = state.selectedIndex + delta;
     if (nextIdx < 0 || nextIdx >= state.player.hand.length) return;
-    sound.playSe("play");
+    sound.playSe("button");
     openCardModal(nextIdx);
   }
   
@@ -3038,13 +3661,23 @@ async function tryRuikaRevive(targetKey) {
       renderAvatar(document.getElementById("vs-cpu-avatar"), cpuLeader);
       document.getElementById("vs-player-name").textContent = playerLeader.name;
       document.getElementById("vs-cpu-name").textContent = cpuLeader.name;
+      const isOnline = typeof online !== "undefined" && online.enabled;
+      const oppTag = document.querySelector(".vs-right .vs-tag");
+      if (oppTag) oppTag.textContent = isOnline ? "RIVAL" : "CPU";
       document.getElementById("vs-first-badge").textContent = playerFirst
         ? "✨ あなたが先攻！"
-        : "🤖 CPUが先攻！";
+        : (isOnline ? "🔥 相手が先攻！" : "🤖 CPUが先攻！");
   
-      const el = document.getElementById("start-overlay");
-      el.style.display = "flex";
-      sound.playSe("trap");
+        const el = document.getElementById("start-overlay");
+        el.style.display = "flex";
+        sound.playSe("battle_start", () => {
+          sound.startBgm();
+        });
+        if (playerLeader?.startVoice) {
+          setTimeout(() => {
+            sound.playVoice(playerLeader.startVoice, "start", playerLeader.startVoiceVolume, false);
+          }, 350);
+        }
   
       setTimeout(() => {
         el.style.display = "none";
@@ -3055,6 +3688,9 @@ async function tryRuikaRevive(targetKey) {
   
   let turnBannerTimer = null;
 function showTurnBanner(who) {
+  if (typeof online !== "undefined" && online.isHost()) {
+    online.pushEvent("turnBanner", { who });
+  }
   return new Promise(resolve => {
     const bannerEl = document.getElementById("turn-banner");
     if (!bannerEl) {
@@ -3064,8 +3700,9 @@ function showTurnBanner(who) {
     const mainEl = document.getElementById("turn-banner-main");
     const subEl = document.getElementById("turn-banner-sub");
 
-    mainEl.textContent = who === "player" ? "YOUR TURN" : "CPU TURN";
-    subEl.textContent = `ターン ${state.turn}：${who === "player" ? "あなたのターン" : "CPUのターン"}`;
+    const isOnline = typeof online !== "undefined" && online.enabled;
+    mainEl.textContent = who === "player" ? "YOUR TURN" : (isOnline ? "OPPONENT TURN" : "CPU TURN");
+    subEl.textContent = `ターン ${state.turn}：${who === "player" ? "あなたのターン" : `${getOppLabel()}のターン`}`;
 
     bannerEl.classList.remove("show", "is-player", "is-cpu");
     void bannerEl.offsetWidth;
@@ -3085,7 +3722,7 @@ function openLeaderModal(who) {
     const leader = getEffectiveLeader(actor);
   
     renderAvatar(document.getElementById("ld-avatar"), leader);
-    document.getElementById("ld-name").textContent = `${leader.name}（${who === "player" ? "あなた" : "CPU"}）`;
+    document.getElementById("ld-name").textContent = `${leader.name}（${who === "player" ? "あなた" : getOppLabel()}）`;
     const badge = document.getElementById("ld-badge");
     badge.textContent = leader.badge;
     badge.className = `badge ${leader.badgeClass}`;
@@ -3104,9 +3741,9 @@ function openLeaderModal(who) {
     } else if (leader.id === "ruika") {
       statusText = actor.ruikaRevived ? "コンティニュー：使用済み" : "コンティニュー：未使用";
     } else if (leader.id === "taiga") {
-      const bonus = state.discard.length >= 20 ? 2 : state.discard.length >= 10 ? 1 : 0;
-      statusText = `現在の攻撃ボーナス：+${bonus}（捨札 ${state.discard.length} 枚）`;
-    }
+        const bonus = getTaigaAttackBonus(actor);
+        statusText = `現在の攻撃ボーナス：+${bonus}（捨札 ${state.discard.length} 枚）`;
+      }
     document.getElementById("ld-skill-status").textContent = statusText;
   
     document.getElementById("leader-modal").style.display = "flex";
@@ -3135,23 +3772,30 @@ function openLeaderModal(who) {
   }
   
   function addLog(msg, cls = "") {
+    if (typeof online !== "undefined" && online.isHost()) {
+      online.pushEvent("log", { msg, cls });
+    }
+    const displayMsg = (typeof online !== "undefined" && online.enabled)
+      ? msg.replace(/CPU/g, "相手")
+      : msg;
+
     const box = document.getElementById("log-box");
     const item = document.createElement("div");
     item.className = `log-item ${cls}`;
-    item.textContent = msg;
-    box.appendChild(item);
-    box.scrollTop = box.scrollHeight;
+    item.textContent = displayMsg;
+    box.prepend(item);
+    box.scrollTop = 0;
   
     const ticker = document.getElementById("action-ticker");
     const line = document.createElement("div");
     line.className = `ticker-line-v2 ${cls}`;
   
-    const safeMsg = msg
+    const safeMsg = displayMsg
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/(あなた)/g, '<span class="log-tag-player">$1</span>')
-      .replace(/(CPU)/g, '<span class="log-tag-cpu">$1</span>');
+      .replace(/(CPU|相手)/g, '<span class="log-tag-cpu">$1</span>');
   
     line.innerHTML = safeMsg;
     ticker.appendChild(line);
@@ -3184,11 +3828,14 @@ function openLeaderModal(who) {
   
   async function showCutin(label, text, sub, imgPath = "", extraClass = "") {
     if (state.over) return;
+    if (typeof online !== "undefined" && online.isHost()) {
+      online.pushEvent("cutin", { label, text, sub, mediaPath: imgPath, extraClass });
+    }
     await waitStatusToast();
     if (state.over) return;
     return new Promise(resolve => {
       const el = document.getElementById("cutin");
-      el.classList.remove("cutin-taiga-max");
+      el.classList.remove("cutin-taiga-max", "cutin-horumon-oten");
       if (extraClass) el.classList.add(extraClass);
       document.getElementById("cutin-label").textContent = label;
       document.getElementById("cutin-text").textContent = text;
@@ -3203,9 +3850,64 @@ function openLeaderModal(who) {
       el.style.display = "flex";
       setTimeout(() => {
         el.style.display = "none";
-        el.classList.remove("cutin-taiga-max");
+        el.classList.remove("cutin-taiga-max", "cutin-horumon-oten");
         resolve();
       }, extraClass ? 2300 : 2000);
+    });
+  }
+
+  //show played card briefly at center (tap anywhere to skip)
+  function showCardSplash(who, card, syncOnline = true) {
+    if (!card || state.over) return Promise.resolve();
+    if (syncOnline && typeof online !== "undefined" && online.isHost()) {
+      online.pushEvent("cardSplash", {
+        who,
+        card: {
+          name: card.name,
+          image: card.image || "",
+          emoji: card.emoji || "🃏",
+          short: card.short || card.desc || "",
+          isTrapSet: Boolean(card.isTrapSet)
+        }
+      });
+    }
+
+    return new Promise(resolve => {
+      let overlay = document.getElementById("card-splash-overlay");
+      if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "card-splash-overlay";
+        document.body.appendChild(overlay);
+      }
+
+      const ownerLabel = who === "player" ? "あなたのカード" : `${getOppLabel()}のカード`;
+      const artHtml = card.image
+        ? `<img src="${card.image}" alt="${card.name}" />`
+        : (card.emoji || "🃏");
+
+        overlay.innerHTML = `
+        <div class="card-splash-box is-${who}${card.isTrapSet ? " is-trap-set" : ""}">
+          <div class="card-splash-owner">${ownerLabel}</div>
+          <div class="card-splash-art">${artHtml}</div>
+          <div class="card-splash-name">${card.name}</div>
+          <div class="card-splash-short">${card.short || card.desc || ""}</div>
+          <div class="card-splash-skip">タップでスキップ</div>
+        </div>
+      `;
+      overlay.classList.add("is-visible");
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        overlay.onclick = null;
+        overlay.classList.remove("is-visible");
+        resolve();
+      };
+
+      overlay.onclick = finish;
+      const timer = setTimeout(finish, 750);
     });
   }
 
@@ -3224,6 +3926,9 @@ function openLeaderModal(who) {
         state.busy = false;
         render();
       }
+      if (typeof online !== "undefined" && online.isHost()) {
+        online.syncState();
+      }
     }
   }
   
@@ -3233,6 +3938,10 @@ function openLeaderModal(who) {
     if (endTurnBtn) {
       endTurnBtn.onclick = () => {
         if (state.busy || state.over || state.current !== "player") return;
+        if (typeof online !== "undefined" && online.isGuest()) {
+          online.sendAction("endTurn");
+          return;
+        }
         endTurn();
       };
     }
@@ -3275,6 +3984,9 @@ function openLeaderModal(who) {
     if (resetBtn) {
       resetBtn.onclick = () => {
         if (confirm("対戦を中断して最初からやり直しますか？")) {
+          if (typeof online !== "undefined" && online.enabled) {
+            online.leaveRoom();
+          }
           location.reload();
         }
       };
@@ -3289,6 +4001,11 @@ function openLeaderModal(who) {
     if (modalPlayBtn) {
       modalPlayBtn.onclick = () => {
         if (isSkillConfirm) {
+          if (typeof online !== "undefined" && online.isGuest()) {
+            closeCardModal();
+            online.sendAction("useSkill");
+            return;
+          }
           runPlayerAction(async () => {
             closeCardModal();
             await useLeaderSkill("player");
@@ -3301,6 +4018,12 @@ function openLeaderModal(who) {
           if (!selectedCard) return;
           const cardCost = getCardCost("player", selectedCard);
           if (!canPlayerPlayCard(selectedCard, cardCost)) return;
+          if (typeof online !== "undefined" && online.isGuest()) {
+            closeCardModal();
+            state.selectedIndex = null;
+            online.sendAction("playCard", { handIndex: targetIndex });
+            return;
+          }
           runPlayerAction(() => playCard("player", targetIndex));
         }
       };
@@ -3337,22 +4060,33 @@ function openLeaderModal(who) {
               player.skillUsesLeft > 0 &&
               player.mana >= effLeader.skillCost
             );
-          if (canUse) {
-            runPlayerAction(async () => {
-              closeCardModal();
-              await useLeaderSkill("player");
-            });
+            if (canUse) {
+              if (typeof online !== "undefined" && online.isGuest()) {
+                closeCardModal();
+                online.sendAction("useSkill");
+                return;
+              }
+              runPlayerAction(async () => {
+                closeCardModal();
+                await useLeaderSkill("player");
+              });
+            }
+            return;
           }
-          return;
-        }
-        if (state.selectedIndex !== null) {
-          const targetIndex = state.selectedIndex;
-          const selectedCard = state.player?.hand[targetIndex];
-          if (!selectedCard) return;
-          const cardCost = getCardCost("player", selectedCard);
-          if (!canPlayerPlayCard(selectedCard, cardCost)) return;
-          runPlayerAction(() => playCard("player", targetIndex));
-        }
+          if (state.selectedIndex !== null) {
+            const targetIndex = state.selectedIndex;
+            const selectedCard = state.player?.hand[targetIndex];
+            if (!selectedCard) return;
+            const cardCost = getCardCost("player", selectedCard);
+            if (!canPlayerPlayCard(selectedCard, cardCost)) return;
+            if (typeof online !== "undefined" && online.isGuest()) {
+              closeCardModal();
+              state.selectedIndex = null;
+              online.sendAction("playCard", { handIndex: targetIndex });
+              return;
+            }
+            runPlayerAction(() => playCard("player", targetIndex));
+          }
       };
   
       let touchStartX = 0;
@@ -3410,10 +4144,19 @@ function openLeaderModal(who) {
             name: "放課後の教室",
             desc: "フィールドカードを出すと場のルールが変わります（現在は通常ルール）。",
             cost: "-",
+            image: "images/放課後の教室.jpg",
             emoji: "🏫",
             flavor: "いつも通りの教室。まだ波乱は起きていない。"
           }, "現在のフィールド");
         }
+      };
+    }
+
+    const resultLogBtn = document.getElementById("result-log-btn");
+    if (resultLogBtn) {
+      resultLogBtn.onclick = () => {
+        sound.playSe("button");
+        document.getElementById("log-modal").style.display = "flex";
       };
     }
   
@@ -3605,66 +4348,68 @@ function openTrapDestroyModal(oppTraps) {
   }
 
   //uzucha hero power: opponent chooses 1 of 3 options
+//uzucha hero power: opponent chooses 1 of 3 options
 function openUzuchaChoiceModal(oppHandLen) {
+  return new Promise(resolve => {
+    let modal = document.getElementById("uzucha-choice-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "uzucha-choice-modal";
+      modal.innerHTML = `
+        <div class="discard-pick-sheet uzucha-choice-sheet">
+          <div class="discard-pick-header">
+            <span>うづちゃ「APEX最強」：効果を選択</span>
+          </div>
+          <div id="uzucha-choice-list" class="uzucha-choice-list"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
     const headerEl = modal.querySelector(".discard-pick-header span");
     if (headerEl) headerEl.textContent = "うづちゃ「APEX最強」：効果を選択";
-    return new Promise(resolve => {
-      let modal = document.getElementById("uzucha-choice-modal");
-      if (!modal) {
-        modal = document.createElement("div");
-        modal.id = "uzucha-choice-modal";
-        modal.innerHTML = `
-          <div class="discard-pick-sheet uzucha-choice-sheet">
-            <div class="discard-pick-header">
-              <span>うづちゃ「APEX最強」：効果を選択</span>
-            </div>
-            <div id="uzucha-choice-list" class="uzucha-choice-list"></div>
-          </div>
-        `;
-        document.body.appendChild(modal);
-      }
-  
-      modal.style.position = "fixed";
-      modal.style.inset = "0";
-      modal.style.zIndex = "9999";
-      modal.style.display = "flex";
-      modal.style.alignItems = "center";
-      modal.style.justifyContent = "center";
-      modal.style.background = "rgba(8, 12, 10, 0.82)";
-  
-      const listEl = document.getElementById("uzucha-choice-list");
-      listEl.innerHTML = "";
-  
-      const discardLabel = oppHandLen === 0
-        ? "手札が0枚のため選択不可"
-        : oppHandLen === 1
-          ? "自分の手札をランダムに1枚捨てる"
-          : "自分の手札をランダムに2枚捨てる";
-  
-      const options = [
-        { id: 1, title: "① 自分が4ダメージを受ける", sub: "HPまたはシールドで4ダメージを受ける", disabled: false },
-        { id: 2, title: "② 自分の手札を2枚捨てる", sub: discardLabel, disabled: oppHandLen === 0 },
-        { id: 3, title: "③ 相手（うづちゃ）がシールド+4", sub: "うづちゃにシールドを4付与する", disabled: false }
-      ];
-  
-      options.forEach(opt => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "uzucha-choice-btn";
-        btn.disabled = opt.disabled;
-        btn.innerHTML = `
-          <div class="uzucha-choice-title">${opt.title}</div>
-          <div class="uzucha-choice-sub">${opt.sub}</div>
-        `;
-        btn.onclick = () => {
-          if (opt.disabled) return;
-          modal.style.display = "none";
-          resolve(opt.id);
-        };
-        listEl.appendChild(btn);
-      });
+
+    modal.style.position = "fixed";
+    modal.style.inset = "0";
+    modal.style.zIndex = "9999";
+    modal.style.display = "flex";
+    modal.style.alignItems = "center";
+    modal.style.justifyContent = "center";
+    modal.style.background = "rgba(8, 12, 10, 0.82)";
+
+    const listEl = document.getElementById("uzucha-choice-list");
+    listEl.innerHTML = "";
+
+    const discardLabel = oppHandLen === 0
+      ? "手札が0枚のため選択不可"
+      : oppHandLen === 1
+        ? "自分の手札をランダムに1枚捨てる"
+        : "自分の手札をランダムに2枚捨てる";
+
+    const options = [
+      { id: 1, title: "① 自分が4ダメージを受ける", sub: "HPまたはシールドで4ダメージを受ける", disabled: false },
+      { id: 2, title: "② 自分の手札を2枚捨てる", sub: discardLabel, disabled: oppHandLen === 0 },
+      { id: 3, title: "③ 相手（うづちゃ）がシールド+4", sub: "うづちゃにシールドを4付与する", disabled: false }
+    ];
+
+    options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "uzucha-choice-btn";
+      btn.disabled = opt.disabled;
+      btn.innerHTML = `
+        <div class="uzucha-choice-title">${opt.title}</div>
+        <div class="uzucha-choice-sub">${opt.sub}</div>
+      `;
+      btn.onclick = () => {
+        if (opt.disabled) return;
+        modal.style.display = "none";
+        resolve(opt.id);
+      };
+      listEl.appendChild(btn);
     });
-  }
+  });
+}
 
   //amenbo frenzy: choose self or opponent for amenbo status
 function openAmenboTargetModal() {
@@ -3804,6 +4549,403 @@ function openDeckScryModal(candidates) {
       updateUi();
       modal.style.display = "flex";
     });
+  }
+
+  //りむちの寝返り: choose 1 card from opponent's hand to steal
+  function openStealHandModal(oppHand) {
+    return new Promise(resolve => {
+      if (!oppHand || oppHand.length === 0) {
+        resolve(-1);
+        return;
+      }
+
+      let modal = document.getElementById("discard-pick-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "discard-pick-modal";
+        modal.innerHTML = `
+          <div class="discard-pick-sheet">
+            <div class="discard-pick-header">
+              <span id="discard-pick-title">選択</span>
+            </div>
+            <div id="discard-pick-grid" class="discard-pick-grid"></div>
+            <button type="button" id="discard-pick-confirm" class="discard-pick-confirm" disabled>決定</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      } else if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+
+      modal.style.position = "fixed";
+      modal.style.inset = "0";
+      modal.style.zIndex = "9999";
+      modal.style.alignItems = "center";
+      modal.style.justifyContent = "center";
+      modal.style.background = "rgba(8, 12, 10, 0.82)";
+
+      const titleEl = document.getElementById("discard-pick-title");
+      const gridEl = document.getElementById("discard-pick-grid");
+      const confirmBtn = document.getElementById("discard-pick-confirm");
+      let chosenIdx = -1;
+
+      function updateUi() {
+        titleEl.textContent = "相手の手札から奪うカードを1枚選択";
+        confirmBtn.disabled = chosenIdx === -1;
+        confirmBtn.textContent = chosenIdx === -1 ? "カードを1枚選択してください" : "選択したカードを奪う";
+      }
+
+      gridEl.innerHTML = "";
+      const typeMap = { action: "アクション", trap: "トラップ", field: "フィールド" };
+
+      oppHand.forEach((cardItem, handIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "discard-pick-card";
+        const artHtml = cardItem.image
+          ? `<img src="${cardItem.image}" alt="${cardItem.name}" />`
+          : (cardItem.emoji || "🃏");
+
+        btn.innerHTML = `
+          <div class="discard-pick-top">
+            <span class="discard-pick-cost">${cardItem.cost}</span>
+            <span class="discard-pick-type">${typeMap[cardItem.type] || ""}</span>
+          </div>
+          <div class="discard-pick-art">${artHtml}</div>
+          <div class="discard-pick-name">${cardItem.name}</div>
+          <div class="discard-pick-short">${cardItem.short || ""}</div>
+        `;
+
+        btn.onclick = () => {
+          chosenIdx = handIdx;
+          gridEl.querySelectorAll(".discard-pick-card").forEach((cardBtn, btnIdx) => {
+            cardBtn.classList.toggle("is-selected", btnIdx === chosenIdx);
+          });
+          updateUi();
+        };
+        gridEl.appendChild(btn);
+      });
+
+      confirmBtn.onclick = () => {
+        if (chosenIdx === -1) return;
+        modal.style.display = "none";
+        resolve(chosenIdx);
+      };
+
+      updateUi();
+      modal.style.display = "flex";
+    });
+  }
+
+  //もうあの人1人でよくないですか？: choose any number of cost>=3 cards to discard
+  function openHighCostDiscardModal(ownHand, minCost = 3, dmgPerCard = 4) {
+    return new Promise(resolve => {
+      const eligible = ownHand
+        .map((cardItem, handIdx) => ({ cardItem, handIdx }))
+        .filter(item => item.cardItem.cost >= minCost);
+
+      if (eligible.length === 0) {
+        resolve([]);
+        return;
+      }
+
+      let modal = document.getElementById("discard-pick-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "discard-pick-modal";
+        modal.innerHTML = `
+          <div class="discard-pick-sheet">
+            <div class="discard-pick-header">
+              <span id="discard-pick-title">選択</span>
+            </div>
+            <div id="discard-pick-grid" class="discard-pick-grid"></div>
+            <button type="button" id="discard-pick-confirm" class="discard-pick-confirm">決定</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      } else if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+
+      modal.style.position = "fixed";
+      modal.style.inset = "0";
+      modal.style.zIndex = "9999";
+      modal.style.alignItems = "center";
+      modal.style.justifyContent = "center";
+      modal.style.background = "rgba(8, 12, 10, 0.82)";
+
+      const titleEl = document.getElementById("discard-pick-title");
+      const gridEl = document.getElementById("discard-pick-grid");
+      const confirmBtn = document.getElementById("discard-pick-confirm");
+      const selectedIndices = new Set();
+
+      function updateUi() {
+        titleEl.textContent = `捨てるコスト${minCost}以上のカードを選択（${selectedIndices.size}枚）`;
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = selectedIndices.size === 0
+          ? "捨てずに完了する"
+          : `${selectedIndices.size}枚捨てて${selectedIndices.size * dmgPerCard}ダメージ`;
+      }
+
+      gridEl.innerHTML = "";
+      const typeMap = { action: "アクション", trap: "トラップ", field: "フィールド" };
+
+      eligible.forEach(({ cardItem, handIdx }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "discard-pick-card";
+        const artHtml = cardItem.image
+          ? `<img src="${cardItem.image}" alt="${cardItem.name}" />`
+          : (cardItem.emoji || "🃏");
+
+        btn.innerHTML = `
+          <div class="discard-pick-top">
+            <span class="discard-pick-cost">${cardItem.cost}</span>
+            <span class="discard-pick-type">${typeMap[cardItem.type] || ""}</span>
+          </div>
+          <div class="discard-pick-art">${artHtml}</div>
+          <div class="discard-pick-name">${cardItem.name}</div>
+          <div class="discard-pick-short">${cardItem.short || ""}</div>
+        `;
+
+        btn.onclick = () => {
+          if (selectedIndices.has(handIdx)) {
+            selectedIndices.delete(handIdx);
+            btn.classList.remove("is-selected");
+          } else {
+            selectedIndices.add(handIdx);
+            btn.classList.add("is-selected");
+          }
+          updateUi();
+        };
+        gridEl.appendChild(btn);
+      });
+
+      confirmBtn.onclick = () => {
+        modal.style.display = "none";
+        resolve(Array.from(selectedIndices));
+      };
+
+      updateUi();
+      modal.style.display = "flex";
+    });
+  }
+
+  //rimuchi hero power: opponent chooses how to soothe rimuchi
+  function openRimuchiChoiceModal(oppHandLen) {
+    return new Promise(resolve => {
+      let modal = document.getElementById("uzucha-choice-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "uzucha-choice-modal";
+        modal.innerHTML = `
+          <div class="discard-pick-sheet uzucha-choice-sheet">
+            <div class="discard-pick-header">
+              <span>りむちが泣き出した！どうやってあやす？</span>
+            </div>
+            <div id="uzucha-choice-list" class="uzucha-choice-list"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+
+      const headerEl = modal.querySelector(".discard-pick-header span");
+      if (headerEl) headerEl.textContent = "りむちが泣き出した！どうやってあやす？";
+
+      modal.style.position = "fixed";
+      modal.style.inset = "0";
+      modal.style.zIndex = "9999";
+      modal.style.display = "flex";
+      modal.style.alignItems = "center";
+      modal.style.justifyContent = "center";
+      modal.style.background = "rgba(8, 12, 10, 0.82)";
+
+      const listEl = document.getElementById("uzucha-choice-list");
+      listEl.innerHTML = "";
+
+      const options = [
+        {
+          id: 1,
+          title: "① 手札を1枚あげる（ランダム）",
+          sub: oppHandLen === 0 ? "手札が0枚のため選択不可" : "自分の手札からランダムに1枚りむちへ渡す",
+          disabled: oppHandLen === 0
+        },
+        {
+          id: 2,
+          title: "② りむちのHPを3回復してあやす",
+          sub: "りむちのHPを3回復させる",
+          disabled: false
+        }
+      ];
+
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "uzucha-choice-btn";
+        btn.disabled = opt.disabled;
+        btn.innerHTML = `
+          <div class="uzucha-choice-title">${opt.title}</div>
+          <div class="uzucha-choice-sub">${opt.sub}</div>
+        `;
+        btn.onclick = () => {
+          if (opt.disabled) return;
+          modal.style.display = "none";
+          resolve(opt.id);
+        };
+        listEl.appendChild(btn);
+      });
+    });
+  }
+
+  //カード本体とボタンの間に予想ダメージを表示
+  function setModalDamagePreview(text) {
+    let slot = document.getElementById("modal-dmg-preview-slot");
+    if (!slot) {
+      const controls = document.querySelector("#card-modal .modal-controls");
+      if (!controls || !controls.parentElement) return;
+      slot = document.createElement("div");
+      slot.id = "modal-dmg-preview-slot";
+      slot.className = "modal-dmg-preview";
+      controls.parentElement.insertBefore(slot, controls);
+    }
+    if (text) {
+      slot.textContent = text;
+      slot.style.display = "block";
+    } else {
+      slot.textContent = "";
+      slot.style.display = "none";
+    }
+  }
+
+  //全攻撃カードの予想ダメージを計算
+  function getCardDamagePreviewText(card) {
+    if (!card || card.type !== "action" || !card.effect || !state.player || !state.cpu) return "";
+    const actor = state.player;
+    const opp = state.cpu;
+    const eff = card.effect;
+    const atkBonus = getAttackBonus("player");
+    const minus = actor.damageDealtMinusThisTurn || 0;
+    const dbl = actor.doubleDamageThisTurn ? 2 : 1;
+    const applyHitMod = (raw) => Math.max(0, raw * dbl - minus);
+
+    const wholeCardBonus =
+      (actor.statuses.amenbo > 0 ? 2 : 0) +
+      (opp.statuses.amenbo > 0 ? 2 : 0) +
+      getTaigaAttackBonus(actor) +
+      (actor.kurotoMode && actor.kurotoNextAttackPlus3 ? 3 : 0);
+
+    const isDoubleTrigger =
+      (actor.doubleNextLowCost && card.cost <= 2 && !eff.doubleNextLowCost) ||
+      (state.field?.fieldEffect === "firstActionDouble" && !actor.firstActionDoubledThisTurn);
+    const repeatSuffix = isDoubleTrigger ? " ×2回発動" : "";
+
+    let minTotal = null;
+    let maxTotal = null;
+    let note = "";
+
+    if (eff.damagePerCardPlayed) {
+      const cnt = (actor.cardsPlayedThisTurn || 0) + 1;
+      const dmg = applyHitMod(cnt * eff.damagePerCardPlayed + atkBonus + wholeCardBonus);
+      minTotal = maxTotal = dmg;
+      note = `（計${cnt}枚目）`;
+    } else if (eff.damage) {
+      let base = eff.damage;
+      if (eff.statusBonusDamage && hasAnyStatus(opp)) base = eff.statusBonusDamage;
+      if (eff.comebackDamage && actor.hp < opp.hp) base = eff.comebackDamage;
+      if (eff.bullyBonus && actor.hp > opp.hp) base += eff.bullyBonus;
+      const minDmg = applyHitMod(base + atkBonus + wholeCardBonus);
+      const maxDmg = eff.chanceBonusDamage
+        ? applyHitMod(base + eff.chanceBonusDamage.amount + atkBonus + wholeCardBonus)
+        : minDmg;
+      minTotal = minDmg;
+      maxTotal = maxDmg;
+    } else if (eff.multiDamage) {
+      let hits = eff.multiDamage.hits;
+      if (eff.amenboExtraHits && actor.statuses.amenbo > 0) hits += eff.amenboExtraHits;
+      let sum = 0;
+      for (let i = 0; i < hits; i++) {
+        sum += applyHitMod(eff.multiDamage.amount + atkBonus + (i === 0 ? wholeCardBonus : 0));
+      }
+      minTotal = maxTotal = sum;
+      note = `（${hits}ヒット）`;
+    } else if (eff.randomMultiDamage) {
+      const calcHits = (h) => {
+        let s = 0;
+        for (let i = 0; i < h; i++) {
+          s += applyHitMod(eff.randomMultiDamage.amount + atkBonus + (i === 0 ? wholeCardBonus : 0));
+        }
+        return s;
+      };
+      minTotal = calcHits(eff.randomMultiDamage.minHits);
+      maxTotal = calcHits(eff.randomMultiDamage.maxHits);
+      note = `（${eff.randomMultiDamage.minHits}〜${eff.randomMultiDamage.maxHits}ヒット）`;
+    } else if (eff.randomDamage) {
+      minTotal = applyHitMod(eff.randomDamage.min + atkBonus + wholeCardBonus);
+      maxTotal = applyHitMod(eff.randomDamage.max + atkBonus + wholeCardBonus);
+    } else if (eff.pierceDamage) {
+      minTotal = maxTotal = applyHitMod(eff.pierceDamage + atkBonus + wholeCardBonus);
+      note = "（盾無視）";
+    } else if (eff.spendAllManaDamage) {
+      const spent = Math.max(getCardCost("player", card), actor.mana);
+      minTotal = maxTotal = applyHitMod(spent * eff.spendAllManaDamage + atkBonus + wholeCardBonus);
+      note = `（消費マナ${spent}）`;
+    } else if (eff.absorbBoard) {
+      const destroyed = (state.field ? 1 : 0) + opp.traps.length;
+      minTotal = maxTotal = destroyed > 0 ? applyHitMod(destroyed * 3) : 0;
+      note = `（対象${destroyed}枚）`;
+    } else if (eff.wipeAllBoard) {
+      const destroyed = (state.field ? 1 : 0) + opp.traps.length + actor.traps.length;
+      minTotal = maxTotal = destroyed > 0 ? applyHitMod(destroyed * 2) : 0;
+      note = `（対象${destroyed}枚）`;
+    } else if (eff.yamikiOrPierceDamage && opp.statuses.yamiki) {
+      minTotal = maxTotal = applyHitMod(eff.yamikiOrPierceDamage);
+      note = "（盾無視）";
+    } else if (eff.copySelfStatusesOrDrawDmg && !hasAnyStatus(actor)) {
+      minTotal = maxTotal = applyHitMod(2);
+    }
+
+    if (minTotal === null) return "";
+    const dmgStr = minTotal === maxTotal ? `${minTotal}` : `${minTotal}〜${maxTotal}`;
+    return `💥 予想ダメージ：${dmgStr}${note}${repeatSuffix}`;
+  }
+
+  //ダメージ系リーダースキルの予想ダメージを計算
+  function getSkillDamagePreviewText(actor, leader) {
+    if (!actor || !leader || !state.cpu) return "";
+    const opp = state.cpu;
+    const minus = actor.damageDealtMinusThisTurn || 0;
+    const dbl = actor.doubleDamageThisTurn ? 2 : 1;
+    const applyHitMod = (raw) => Math.max(0, raw * dbl - minus);
+
+    if (leader.id === "fire") {
+      const extra = hasAnyStatus(opp) ? 1 : 0;
+      const minH = 3 + extra;
+      const maxH = 4 + extra;
+      const firstBonus =
+        getAttackBonus("player") +
+        (actor.statuses.amenbo > 0 ? 2 : 0) +
+        (opp.statuses.amenbo > 0 ? 2 : 0);
+      const calcHits = (h) => {
+        let s = 0;
+        for (let i = 0; i < h; i++) s += applyHitMod(1 + (i === 0 ? firstBonus : 0));
+        return s;
+      };
+      return `💥 予想ダメージ：${calcHits(minH)}〜${calcHits(maxH)}（${minH}〜${maxH}ヒット）`;
+    }
+    if (leader.id === "kyabana") {
+      return `💥 予想ダメージ：${applyHitMod(4)}`;
+    }
+    if (leader.id === "renzan") {
+      return `💥 予想ダメージ：${applyHitMod(6)}`;
+    }
+    if (leader.id === "amenbo" && actor.shield + 2 >= 5) {
+      const drop = actor.shield + 2;
+      return `💥 ケツドロップ予想ダメージ：${applyHitMod(drop)}（盾${drop}消費）`;
+    }
+    if (leader.id === "uzucha") {
+      return `💥 予想ダメージ：${applyHitMod(4)}（相手が①を選択時）`;
+    }
+    return "";
   }
 
   document.addEventListener("DOMContentLoaded", () => {
