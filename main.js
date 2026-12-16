@@ -24,7 +24,7 @@ const sound = {
       hangover_fail: "sounds/se_hangover_fail.mp3",
       heal: "sounds/se_heal.mp3",
       shield: "sounds/se_shield.mp3",
-      status_amenbo: "sounds/あめんぼ化現象.mov",
+      status_amenbo: "sounds/amenboka.mov",
       trap: "sounds/se_trap.mp3",
       status_debuff: "sounds/se_status_debuff.mp3",
       battle_start: "sounds/se_battle_start.mp3",
@@ -281,8 +281,8 @@ function getEffectiveLeader(actor) {
         skillCost: 2,
         skillName: "神の恵み",
         desc: "【毎ターン1回 / 2マナ】HPを2回復＆1枚ドローし、次に使う攻撃カードのダメージを+3する。",
-        winVoice:"sounds/ダンクロトwin.mov",
-        heroPowerVoice:"sounds/クロトwin.m4a"
+        winVoice:"sounds/kuroto_win.mov",
+        heroPowerVoice:"sounds/kurotowin.m4a"
       };
     }
     return base;
@@ -852,7 +852,7 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
         name: "二日酔い",
         cost: "-",
         emoji: "🍺",
-        images:"images/初めてのオフ会.jpg",
+        images:"images/hajimete.jpg",
         desc: `【効果】カード使用時に50%で失敗する（マナ・カード消費なし／同ターン再使用不可）。${progress}（ターン全スキップ）。`,
         flavor: "【解除方法】「炭酸水」（確定発動）、状態異常を解除するカード・スキル、または「大阪駅で土下座」終了時に解除。"
       }, "状態異常（時間制限）");
