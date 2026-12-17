@@ -1831,7 +1831,9 @@ function openSelfDiscardModal(ownHand, maxCount) {
       addLog("相手のシールドをすべて破壊した！", who);
     }
     if (eff.reduceShield && opp.shield > 0) {
-      opp.shield = Math.max(0, opp.shield - eff.reduceShield);
+      const reduced = Math.min(opp.shield, eff.reduceShield);
+      opp.shield -= reduced;
+      addLog(`${oppKey === "player" ? "あなた" : "CPU"}のシールドが ${reduced} 減少！（残盾: ${opp.shield}）`, who);
     }
   
     //calculate attack hits
@@ -2810,9 +2812,10 @@ async function tryRuikaRevive(targetKey) {
     }
     const target = state[targetKey];
     let remain = amount;
+    let blocked = 0;
   
     if (!pierce && target.shield > 0) {
-      const blocked = Math.min(target.shield, remain);
+      blocked = Math.min(target.shield, remain);
       target.shield -= blocked;
       remain -= blocked;
     }
@@ -2821,7 +2824,8 @@ async function tryRuikaRevive(targetKey) {
     sound.playSe("damage");
     spawnPopup(targetKey, `-${amount}`, "damage");
     shakePanel(targetKey);
-    addLog(`${targetKey === "player" ? "あなた" : "CPU"}に ${amount} ダメージ！（残HP: ${target.hp}）`, targetKey === "player" ? "cpu" : "player");
+    const shieldNote = blocked > 0 ? ` / 盾-${blocked}（残盾: ${target.shield}）` : "";
+    addLog(`${targetKey === "player" ? "あなた" : "CPU"}に ${amount} ダメージ！（残HP: ${target.hp}${shieldNote}）`, targetKey === "player" ? "cpu" : "player");
   
     //ruika revive passive -> transform into kuroto mode
     if (target.hp <= 0 && await tryRuikaRevive(targetKey)) {
@@ -2887,6 +2891,7 @@ async function tryRuikaRevive(targetKey) {
     target.shield += amount;
     sound.playSe("shield");
     spawnPopup(targetKey, `🛡️+${amount}`, "shield");
+    addLog(`${targetKey === "player" ? "あなた" : "CPU"}はシールドを ${amount} 獲得！（残盾: ${target.shield}）`, targetKey);
   }
   
   function finishGame(winner) {

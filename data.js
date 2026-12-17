@@ -502,7 +502,7 @@ const GAME_CONFIG = {
       id: "act_hitori_de_yokunai", name: "もうあの人1人でよくないですか？", type: "action", cost: 4, count: 1, emoji: "💥", image: "images/anohito.jpg",
       short: "3コス以上を任意枚数破棄×4ダメ", desc: "自分の手札にあるコスト3以上のカードを好きな枚数選んで捨てる。捨てた枚数×4ダメージを相手に与える。",
       flavor: "盤面ごと全部まとめて1人で片付けてしまう一言。",
-      effect: { discardHighCostForDamage: { minCost: 3, dmgPerCard: 3 } },
+      effect: { discardHighCostForDamage: { minCost: 3, dmgPerCard: 4 } },
       voice:"sounds/anohito.m4a"
     },
     {

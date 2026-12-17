@@ -8140,3 +8140,37 @@ button.status-pill {
   width: 86%; /* 96% → 86% */
   /* その他はそのまま */
 }
+
+/* カード拡大モーダル：タイプ表記をカード右上に配置＆カード名を中央表示 */
+.enlarged-card {
+  position: relative;
+}
+
+.enlarged-header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  text-align: center;
+}
+
+.enlarged-name {
+  width: 100%;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.enlarged-type {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  z-index: 5;
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 3px 10px;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
