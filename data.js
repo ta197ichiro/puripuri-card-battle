@@ -56,10 +56,10 @@ const GAME_CONFIG = {
         skillCost: 0,
         maxUses: 1,
         skillName: "どぱーーーー",
-        desc: "【試合中1回 / 0マナ】3枚ドロー＆マナ+3。さらにこのターン中、自分が使う全カードのコストを-1（下限1）。",
+        desc: "【4ターンに1回 / 0マナ】3枚ドロー＆マナ+3。さらにこのターン中、自分が使う全カードのコストを-1（下限1）。",
         startVoice:"sounds/chacha_taisenn.mov",
         winVoice:"sounds/dopa.mov",
-        ultimateVoice:"sounds/dopa.mov"
+        ultimateVoice:"sounds/dopaa.mov.mov"
 
       },
     {
@@ -116,7 +116,7 @@ const GAME_CONFIG = {
         skillCost: 0,
         maxUses: 1,
         skillName: "キャバナ本気出すわ！",
-        desc: "【試合中1回 / 0マナ】状態異常を全回復しHP+7＆2ドロー。相手に4ダメージ＆このターン攻撃カードのダメージ+3。",
+        desc: "【4ターンに1回 / 0マナ】状態異常を全回復しHP+7＆2ドロー。相手に4ダメージ＆このターン攻撃カードのダメージ+3。",
         startVoice:"sounds/kyabanadayo.m4a",
         winVoice:"sounds/kyaba_win.m4a",
         ultimateVoice:"sounds/kyaba_win.m4a"
@@ -163,7 +163,10 @@ const GAME_CONFIG = {
         skillCost: 0,
         maxUses: 1,
         skillName: "人生",
-        desc: "【試合中1回 / 0マナ】相手に6ダメージを与え、2枚ドロー＆マナを全回復する。ただし次の自分のターン開始時に「二日酔い」になる。",
+        desc: "【4ターンに1回 / 0マナ】相手に6ダメージを与え、2枚ドロー＆マナを全回復する。ただし次の自分のターン開始時に「二日酔い」になる。",
+        startVoice:"sounds/madajinnsei.mov",
+        winVoice:"sounds/jinseijanai.mov",
+        ultimateVoice:"sounds/jinseijanai.mov"
       },
     {
         id: "ruika",
@@ -216,13 +219,15 @@ const GAME_CONFIG = {
       id: "act_ramen_holic", name: "ラーメン屋ホリック", type: "action", cost: 1, count: 2, emoji: "🍜", image: "images/ラーメン屋ホリック.jpg",
       short: "次ターンマナ+2", desc: "次の自分のターン開始時、マナが+2される。",
       flavor: "バイトし続けた連山の給料",
-      effect: { nextTurnMana: 2 }
+      effect: { nextTurnMana: 2 },
+      voice:"sounds/ramen.mov"
     },
     {
       id: "act_atm", name: "みんなのATM", type: "action", cost: 1, count: 2, emoji: "🏧", image: "images/みんなのATM.jpg",
       short: "2枚ドロー", desc: "山札からカードを2枚引く。",
       flavor: "ファミの財布が開けばみんな笑顔。",
-      effect: { draw: 2 }
+      effect: { draw: 2 },
+      voice:"sounds/ATM.mp3"
     },
     {
       id: "act_uzukun", name: "うづくんだよー", type: "action", cost: 1, count: 2, emoji: "🐢", image: "images/udu.jpg",
@@ -303,19 +308,22 @@ const GAME_CONFIG = {
         id: "act_azusa_quake", name: "あずさの囁き", type: "action", cost: 2, count: 2, emoji: "💐", image: "images/azusa.jpg",
         short: "HP+4", desc: "自分のHPを4回復する。",
         flavor: "「坊っちゃん」呼びされるメロお姉さん枠。",
-        effect: { heal: 4 }
+        effect: { heal: 4 },
+        voice:"sounds/azusa.mp3"
       },
     {
       id: "act_nemu", name: "学級委員長の模範解答", type: "action", cost: 2, count: 2, emoji: "📘", image: "images/学級委員長の模範解答.jpg",
       short: "2ドロー＆盾+2", desc: "カードを2枚引き、自分にシールドを2付与する。",
       flavor: "暇人のプリプリ学校で最も優秀な優等生・ねむ。",
-      effect: { draw: 2, shield: 2 }
+      effect: { draw: 2, shield: 2 },
+      voice:"sounds/nemu.mp3"
     },
     {
       id: "act_queen_return", name: "女王の帰還", type: "action", cost: 2, count: 2, emoji: "👑", image: "images/女王の帰還.jpg",
       short: "捨て札から2枚回収", desc: "捨て札からランダムにカードを2枚手札に戻す。",
       flavor: "彼氏と揉めると鯖に帰ってくるレアキャラ・はくあ。",
-      effect: { recoverDiscard: 2 }
+      effect: { recoverDiscard: 2 },
+      voice:"sounds/hakua.mp3"
     },
     {
         id: "act_paribu_chicken", name: "チキンパリブ", type: "action", cost: 3, count: 2, emoji: "🐔", image: "images/tikin.jpg",
@@ -357,7 +365,8 @@ const GAME_CONFIG = {
       id: "act_hihou", name: "【悲報】", type: "action", cost: 2, count: 2, emoji: "📢", image: "images/【悲報】.jpg",
       short: "1ダメ＆相手を病み期", desc: "相手に1ダメージを与え、「病み期」を付与する。",
       flavor: "だいたいロクでもない報告が始まる合図。",
-      effect: { damage: 1, inflictOppStatus: "yamiki" }
+      effect: { damage: 1, inflictOppStatus: "yamiki" },
+      voice:"sounds/hiho.mp3"
     },
   
     //action cards (cost 3)
@@ -373,25 +382,30 @@ const GAME_CONFIG = {
       id: "act_sora_truth", name: "儚い正論", type: "action", cost: 3, count: 2, emoji: "🪶", image: "images/儚い正論.jpg",
       short: "盾全破壊＆3ダメ", desc: "相手のシールドをすべて破壊し、3ダメージを与える。",
       flavor: "おっとりしつつも物事をはっきり言うそらの言葉。",
-      effect: { breakAllShield: true, damage: 3 }
+      effect: { breakAllShield: true, damage: 3 },
+      voice:"sounds/sora.mp3"
     },
     {
       id: "act_honoka_dark", name: "悪意なき闇属性", type: "action", cost: 3, count: 2, emoji: "🖤", image: "images/悪意なき闇属性.jpg",
       short: "6ダメ（自傷2）", desc: "相手に6ダメージを与える。自分も2ダメージ受ける。",
       flavor: "ほのかに悪気がないのが一番怖い。",
-      effect: { damage: 6, selfDamage: 2 }
+      effect: { damage: 6, selfDamage: 2 },
+      voice:"sounds/honoka.mp3"
     },
     {
       id: "act_obk48", name: "OBK48結成", type: "action", cost: 1, count: 2, emoji: "🎤", image: "images/OBK結成.jpg",
       short: "自分の手札を全入替", desc: "自分の手札をすべて山札に戻してシャッフルし、同じ枚数だけ引き直す。",
       flavor: "ちゃちゃ・ファミ・ましゃの3人組（ホルモンは拒否）。",
-      effect: { shuffleOwnHandToDeck: true }
+      effect: { shuffleOwnHandToDeck: true },
+      voice:"sounds/OBK.m4a",
+      voiceVolume:3.0
     },
     {
       id: "act_hocho", name: "包丁刺し女", type: "action", cost: 3, count: 2, emoji: "🩹", image: "images/hocho.jpg",
       short: "3ダメ（相手状態異常で6ダメ）", desc: "相手に3ダメージ。相手がいずれかの状態異常中なら代わりに6ダメージを与える。",
       flavor: "あおやのお腹に残る壮絶なエピソード。",
-      effect: { damage: 3, statusBonusDamage: 6 }
+      effect: { damage: 3, statusBonusDamage: 6 },
+      voice:"sounds/hocho.mp3"
     },
     {
       id: "act_kakumei", name: "革命起こす幕開けのﾖﾙｯ", type: "action", cost: 3, count: 2, emoji: "🎸", image: "images/革命起こす幕開けのﾖﾙｯ.jpg",
@@ -435,7 +449,8 @@ const GAME_CONFIG = {
       id: "act_kazuya", name: "最強の利敵行為", type: "action", cost: 3, count: 2, emoji: "🎮", image: "images/最強の利敵行為.jpg",
       short: "6ダメ＆相手3ドロー", desc: "相手に6ダメージを与える。相手はカードを3枚引く。",
       flavor: "鯖最強のスプラプレイヤー・かずやの野良ムーブ。",
-      effect: { damage: 6, oppDraw: 3 }
+      effect: { damage: 6, oppDraw: 3 },
+      voice:"sounds/kazuya.mp3"
     },
   
     //action cards (cost 4)
@@ -450,7 +465,8 @@ const GAME_CONFIG = {
       id: "act_hime", name: "エゴイストの蹂躙", type: "action", cost: 4, count: 2, emoji: "👠", image: "images/ego.jpg",
       short: "5ダメ（優勢時+2）", desc: "相手に5ダメージ。自分のHPが相手より多ければさらに+2ダメージ。",
       flavor: "自我が強く他者を叩きのめすひめ。",
-      effect: { damage: 5, bullyBonus: 2 }
+      effect: { damage: 5, bullyBonus: 2 },
+      voice:"sounds/ego.mp3"
     },
     {
       id: "act_fire_fart", name: "ファイアーのおなら", type: "action", cost: 4, count: 2, emoji: "💨", image: "images/ファイアーのおなら.jpg",
@@ -486,7 +502,8 @@ const GAME_CONFIG = {
       id: "act_hitori_de_yokunai", name: "もうあの人1人でよくないですか？", type: "action", cost: 4, count: 1, emoji: "💥", image: "images/anohito.jpg",
       short: "3コス以上を任意枚数破棄×4ダメ", desc: "自分の手札にあるコスト3以上のカードを好きな枚数選んで捨てる。捨てた枚数×4ダメージを相手に与える。",
       flavor: "盤面ごと全部まとめて1人で片付けてしまう一言。",
-      effect: { discardHighCostForDamage: { minCost: 3, dmgPerCard: 3 } }
+      effect: { discardHighCostForDamage: { minCost: 3, dmgPerCard: 3 } },
+      voice:"sounds/anohito.m4a"
     },
     {
       id: "act_yoi_warui", name: "世の中には良い〇〇と悪い〇〇がある", type: "action", cost: 5, count: 1, emoji: "🎭", image: "images/世の中にはいい.jpg",
@@ -539,7 +556,8 @@ const GAME_CONFIG = {
       id: "trap_yumechi", name: "シャイな静観", type: "trap", cost: 1, count: 1, emoji: "🎧", image: "images/シャイな静観.jpg",
       trigger: "onSecondCard", short: "2枚目使用反応：次マナ+2＆盾+3",
       desc: "【トラップ】相手がそのターン2枚目のカードを使った時、自分の次ターン開始時にマナ+2＆シールド+3。",
-      flavor: "控えめながらも古参の貫禄を見せるゆめち。"
+      flavor: "控えめながらも古参の貫禄を見せるゆめち。",
+      voice:"sounds/yumeti.mp3"
     },
     {
       id: "trap_naninani", name: "「なになに？！」", type: "trap", cost: 1, count: 1, emoji: "👀", image: "images/なになに？！.jpg",

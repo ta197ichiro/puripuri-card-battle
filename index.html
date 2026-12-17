@@ -21,21 +21,29 @@
 
       <!-- タイトル：モード選択 -->
       <div id="title-mode-view" class="title-mode-view">
-        <button type="button" id="mode-cpu-btn" class="mode-choice-btn is-cpu">
-          <span class="mode-choice-icon">🤖</span>
-          <div class="mode-choice-body">
-            <div class="mode-choice-title">CPUと対戦</div>
-            <div class="mode-choice-sub">1人で気軽にバトル！</div>
-          </div>
-        </button>
+        <!-- 11人リーダーの横スクロール帯 -->
+        <div class="title-marquee-wrap" aria-hidden="true">
+          <div class="title-marquee-track" id="title-leader-marquee-track"></div>
+        </div>
 
-        <button type="button" id="mode-online-btn" class="mode-choice-btn is-online">
-          <span class="mode-choice-icon">🌐</span>
-          <div class="mode-choice-body">
-            <div class="mode-choice-title">オンライン対戦</div>
-            <div class="mode-choice-sub">合言葉で友達と1vs1！</div>
-          </div>
-        </button>
+        <!-- モード選択ボタン -->
+        <div class="title-mode-buttons">
+          <button type="button" id="mode-cpu-btn" class="mode-choice-img-btn" aria-label="CPUと対戦">
+            <img src="images/mode_cpu.png" alt="CPUと対戦：1人で気軽にバトル！" />
+          </button>
+
+          <button type="button" id="mode-online-btn" class="mode-choice-img-btn" aria-label="オンライン対戦">
+            <img src="images/mode_online.png" alt="オンライン対戦：合言葉で友達と1vs1！" />
+          </button>
+
+          <button type="button" id="open-rules-btn" class="mode-choice-img-btn" aria-label="遊び方・ルール説明">
+            <img src="images/mode_rules.png" alt="遊び方・ルール説明：基本ルールとバトルの流れをチェック！" />
+          </button>
+
+          <button type="button" id="open-dex-btn" class="mode-choice-img-btn" aria-label="カード図鑑">
+            <img src="images/mode_dex.png" alt="カード図鑑：全カード・リーダーの能力をチェック！" />
+          </button>
+        </div>
       </div>
 
       <!-- ステップ1：スキルタイプ選択 -->
@@ -112,8 +120,11 @@
           </div>
         </div>
 
-        <!-- 右：画像ボタン（音声・ログ・終了） -->
+        <!-- 右：画像ボタン（ルール・音声・ログ・終了） -->
         <div class="brass-btn-group">
+          <button id="battle-rules-btn" class="header-img-btn header-rules-btn" title="遊び方・ルール説明" aria-label="ルール説明">
+            ?
+          </button>
           <button id="mute-btn" class="header-img-btn" title="ミュート切替" aria-label="音声切替">
             <img id="mute-btn-img" src="images/music_on.png" alt="音声切替" />
           </button>
@@ -377,8 +388,183 @@
     <div id="vs-first-badge" class="vs-first-badge">先攻：あなた</div>
   </div>
 
-  <!-- リーダースキル確認モーダル -->
-  <div id="leader-modal" class="modal-backdrop">
+ <!-- ルール説明・画面の見方モーダル -->
+ <div id="rules-modal" class="modal-backdrop">
+  <div class="rules-sheet">
+    <div class="rules-header">
+      <span>📖 遊び方・ルール説明</span>
+      <button type="button" id="rules-close-btn" class="icon-btn">✕</button>
+    </div>
+
+    <div class="rules-tabs" role="tablist">
+      <button type="button" class="rules-tab is-active" data-rules-tab="basic">基本</button>
+      <button type="button" class="rules-tab" data-rules-tab="cards">カード</button>
+      <button type="button" class="rules-tab" data-rules-tab="status">状態異常</button>
+      <button type="button" class="rules-tab" data-rules-tab="screen">画面の見方</button>
+    </div>
+
+    <div class="rules-body">
+      <!-- タブ1：基本ルール -->
+      <div class="rules-panel is-active" data-rules-panel="basic">
+        <div class="rules-card">
+          <div class="rules-card-title">🏆 勝利条件</div>
+          <p>相手の<strong>HPを0</strong>にしたら勝利！シールドはHPの代わりにダメージを防ぎます。</p>
+        </div>
+        <div class="rules-card">
+          <div class="rules-card-title">⚡ ターンの流れ</div>
+          <ul class="rules-list">
+            <li>1ターン目は<strong>マナ2</strong>からスタート。毎ターン最大マナ+1（上限8）。</li>
+            <li>ターン開始時に1枚ドロー（手札0枚なら追加でもう1枚ドロー）。</li>
+            <li>手札を<strong>1回タップで詳細確認</strong> → <strong>再タップ（またはボタン）で発動</strong>！</li>
+          </ul>
+        </div>
+        <div class="rules-card">
+          <div class="rules-card-title">✨ リーダースキルの3タイプ</div>
+          <ul class="rules-list">
+            <li><strong>パッシブ</strong>：試合中ずっと条件を満たすと自動で発動。</li>
+            <li><strong>ヒロパ</strong>：マナを払って毎ターン1回使えるスキル。</li>
+            <li><strong>必殺技</strong>：0マナで発動できる切り札。使用後<strong>4ターン経過</strong>で再使用可！</li>
+          </ul>
+        </div>
+        <div class="rules-card">
+          <div class="rules-card-title">🌐 オンライン対戦の遊び方</div>
+          <p>友達と同じ合言葉を入力し、片方が<strong>「部屋を作る」</strong>、もう片方が<strong>「部屋に入る」</strong>を押すと1vs1で対戦できます。</p>
+        </div>
+      </div>
+
+      <!-- タブ2：カード種類 -->
+      <div class="rules-panel" data-rules-panel="cards">
+        <div class="rules-card is-action">
+          <div class="rules-card-title">⚔️ アクションカード</div>
+          <p>攻撃・回復・ドロー・妨害などをその場で発動するメインカード。攻撃カードは拡大画面に<strong>予想ダメージ</strong>が表示されます。</p>
+        </div>
+        <div class="rules-card is-trap">
+          <div class="rules-card-title">🪤 トラップカード</div>
+          <p>場に<strong>最大2枚</strong>まで裏向きでセット。相手の攻撃や回復など、条件を満たすと自動で割り込み発動します。</p>
+        </div>
+        <div class="rules-card is-field">
+          <div class="rules-card-title">🏫 フィールドカード</div>
+          <p>場に1枚だけ展開でき、<strong>お互い全員のルール</strong>を書き換えます。別のフィールドを出すと上書きされます。</p>
+        </div>
+      </div>
+
+      <!-- タブ3：状態異常 -->
+      <div class="rules-panel" data-rules-panel="status">
+        <div class="rules-card is-yamiki">
+          <div class="rules-card-title">💔 病み期（永続）</div>
+          <p>毎ターン開始時にシールド無視で<strong>HP-1</strong>（あおやは<strong>HP-3</strong>）。さらに新たにシールドを獲得不可。</p>
+          <div class="rules-cure">解除：HPを1以上回復する / 状態異常解除カード</div>
+        </div>
+        <div class="rules-card is-amenbo">
+          <div class="rules-card-title">🍑 あめんぼ化現象（2ターン）</div>
+          <p>自分の攻撃カードのダメージ<strong>+2</strong>、さらに自分が受けるダメージも<strong>+2</strong>になるハイリスク状態。</p>
+          <div class="rules-cure">解除：自分のターン終了を2回経過 / 状態異常解除カード</div>
+        </div>
+        <div class="rules-card is-hangover">
+          <div class="rules-card-title">🍺 二日酔い（時間制限）</div>
+          <p>カード使用時に<strong>50%で失敗</strong>（マナ消費なし・そのターン再使用不可）。2回目の自ターン開始時に強制イベント「大阪駅で土下座」でターン全スキップ。</p>
+          <div class="rules-cure">解除：「炭酸水」（確定発動） / 土下座終了 / 状態異常解除カード</div>
+        </div>
+      </div>
+
+      <!-- タブ4：画面の見方（スクショ風ミニ図解） -->
+      <div class="rules-panel" data-rules-panel="screen">
+        <div class="mini-board-guide">
+          <div class="mini-header">
+            <span class="mini-scroll">ターン 1</span>
+            <span class="mini-deck">山札 / 捨札</span>
+            <span class="mini-btns">? 🔊 📜 🚪<b class="guide-pin">①</b></span>
+          </div>
+
+          <div class="mini-opp-row">
+            <div class="mini-plate">
+              <div class="mini-plate-top">
+                <span class="mini-av">👤</span>
+                <div class="mini-bars">
+                  <div class="mini-hp">HP</div>
+                  <div class="mini-stat">🛡️0 ⚡2/2</div>
+                </div>
+              </div>
+              <div class="mini-skill-line">相手スキル・状態異常</div>
+              <b class="guide-pin">②</b>
+            </div>
+            <div class="mini-opp-hand">🂠🂠🂠</div>
+          </div>
+
+          <div class="mini-arena">
+            <div class="mini-arena-row">
+              <div class="mini-box is-field">🏫 フィールド<b class="guide-pin">③</b></div>
+              <div class="mini-box is-pile">🃏 履歴</div>
+              <div class="mini-box is-trap">🪤 相手罠</div>
+            </div>
+            <div class="mini-vs">VS</div>
+            <div class="mini-arena-row">
+              <div class="mini-box is-trap">🪤 自分罠</div>
+              <div class="mini-box is-pile">🃏 履歴<b class="guide-pin">④</b></div>
+              <div class="mini-box is-log">ミニログ</div>
+            </div>
+          </div>
+
+          <div class="mini-player-row">
+            <div class="mini-plate">
+              <div class="mini-plate-top">
+                <span class="mini-av">👤</span>
+                <div class="mini-bars">
+                  <div class="mini-hp">HP</div>
+                  <div class="mini-stat">🛡️0 ⚡2/2</div>
+                </div>
+              </div>
+            </div>
+            <div class="mini-actions">
+              <div class="mini-skill-btn">スキル<b class="guide-pin">⑤</b></div>
+              <div class="mini-end-btn">ターン終了</div>
+            </div>
+          </div>
+
+          <div class="mini-hand-row">
+            <div class="mini-card">1<br />⚔️</div>
+            <div class="mini-card is-lift">2<br />🪤<b class="guide-pin">⑥</b></div>
+            <div class="mini-card">3<br />🏫</div>
+            <div class="mini-card">2<br />⚔️</div>
+          </div>
+        </div>
+
+        <ul class="guide-legend">
+          <li><span class="legend-num">①</span><strong>ヘッダー</strong>：ルール確認・ミュート・対戦ログ（授業記録）・中断</li>
+          <li><span class="legend-num">②</span><strong>リーダー情報</strong>：顔アイコンや状態異常バッジをタップすると詳細を確認可能</li>
+          <li><span class="legend-num">③</span><strong>フィールド＆トラップ</strong>：フィールドや自分の伏せトラップはタップで効果確認</li>
+          <li><span class="legend-num">④</span><strong>使用カード履歴</strong>：カードの山をタップすると直近で使われたカード一覧を表示</li>
+          <li><span class="legend-num">⑤</span><strong>スキル＆ターン終了</strong>：リーダースキル確認・発動と、ターン終了ボタン</li>
+          <li><span class="legend-num">⑥</span><strong>手札</strong>：1回目タップで拡大（予想ダメージ表示）、再タップで発動！</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- カード図鑑モーダル -->
+<div id="dex-modal" class="modal-backdrop">
+  <div class="rules-sheet dex-sheet">
+    <div class="rules-header">
+      <span>🃏 カード図鑑 <small id="dex-progress" class="dex-progress">0 / 0</small></span>
+      <button type="button" id="dex-close-btn" class="icon-btn">✕</button>
+    </div>
+
+    <div class="rules-tabs" role="tablist">
+      <button type="button" class="dex-tab rules-tab is-active" data-dex-filter="all">すべて</button>
+      <button type="button" class="dex-tab rules-tab" data-dex-filter="action">アクション</button>
+      <button type="button" class="dex-tab rules-tab" data-dex-filter="trap">トラップ</button>
+      <button type="button" class="dex-tab rules-tab" data-dex-filter="field">フィールド</button>
+    </div>
+
+    <div class="rules-body dex-body">
+      <div id="dex-grid" class="dex-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- リーダースキル確認モーダル -->
+<div id="leader-modal" class="modal-backdrop">
     <div class="leader-detail-box">
       <div class="leader-detail-head">
         <div id="ld-avatar" class="avatar-wrap"></div>

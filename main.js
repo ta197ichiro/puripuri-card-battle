@@ -231,6 +231,7 @@ const state = {
       traps: [],
       skillUsedThisTurn: false,
       skillUsesLeft: leader.maxUses ?? Infinity,
+      ultimateCooldown: 0,
       awakened: false,
       ruikaRevived: false,
       kurotoMode: false,
@@ -467,6 +468,27 @@ function getEffectiveLeader(actor) {
       showTypeSelect();
     };
   
+    //タイトル画面の装飾（リーダー横スクロール帯）
+    const initTitleDecor = () => {
+      const trackEl = document.getElementById("title-leader-marquee-track");
+      if (trackEl && typeof LEADERS !== "undefined" && LEADERS.length > 0) {
+        const itemsHtml = LEADERS.map(leader => {
+          const art = leader.image
+            ? `<img src="${leader.image}" alt="${leader.name}" />`
+            : `<span>${leader.emoji || leader.name.slice(0, 1)}</span>`;
+          return `
+            <div class="title-marquee-item">
+              <div class="title-marquee-avatar">${art}</div>
+              <div class="title-marquee-name">${leader.name}</div>
+            </div>
+          `;
+        }).join("");
+        //シームレスに無限ループさせるため2セット並べる
+        trackEl.innerHTML = itemsHtml + itemsHtml;
+      }
+    };
+    initTitleDecor();
+
     const selectScreen = document.getElementById("select-screen");
     if (selectScreen) {
       selectScreen.addEventListener("pointerdown", () => {
@@ -925,6 +947,12 @@ function applyStatus(targetKey, statusType, fromAoyaEmpathy = false) {
     actor.lastActionCard = null;
     actor.attackLockedThisTurn = false;
     actor.skillUsedThisTurn = false;
+    if (actor.ultimateCooldown > 0) {
+      actor.ultimateCooldown -= 1;
+      if (actor.ultimateCooldown === 0 && actor.leader.skillType === "ultimate") {
+        addLog(`${who === "player" ? "あなた" : "CPU"}の必殺技「${actor.leader.skillName}」が再び使用可能になった！`, "system");
+      }
+    }
     //reset per-turn leader counters for both players on turn change
     state.player.aoyaShieldTriggersThisTurn = 0;
     state.cpu.aoyaShieldTriggersThisTurn = 0;
@@ -2345,33 +2373,27 @@ function openSelfDiscardModal(ownHand, maxCount) {
   
     actor.hand.splice(handIndex, 1);
     actor.cardsPlayedThisTurn++;
+    if (who === "player" && card.id) {
+      markCardAsUsed(card.id);
+    }
     if (isAttackCard(card) && !actor.taigaFirstAttackUsedThisTurn) {
         actor.taigaFirstAttackUsedThisTurn = true;
       }
     sound.playSe("play");
   
-    //apply card-tax field effect
-    if (state.field?.fieldEffect === "cardTax1") {
-      await dealDamage(who, 1, true);
-      if (state.over) return;
-    }
-  
-    //check cost >= 3 trap
-    if (cost >= 3) {
-      await checkOppTraps(oppKey, "onHighCost");
-      if (state.over) return;
-    }
-  
-    //check second card trap
-    if (actor.cardsPlayedThisTurn === 2) {
-      await checkOppTraps(oppKey, "onSecondCard");
-      if (state.over) return;
-    }
-  
-    //check any card trap
-    await checkOppTraps(oppKey, "onAnyCard");
-    if (state.over) return;
-  
+    //共通トリガー（コスト3以上・2枚目・全カード）をまとめて判定する関数
+    const checkPlayTraps = async () => {
+      if (cost >= 3) {
+        await checkOppTraps(oppKey, "onHighCost");
+        if (state.over) return;
+      }
+      if (actor.cardsPlayedThisTurn === 2) {
+        await checkOppTraps(oppKey, "onSecondCard");
+        if (state.over) return;
+      }
+      await checkOppTraps(oppKey, "onAnyCard");
+    };
+
     //trap placement
     if (card.type === "trap") {
       await showCardSplash(who, {
@@ -2393,6 +2415,12 @@ function openSelfDiscardModal(ownHand, maxCount) {
         void trapSlotsEl.offsetWidth;
         trapSlotsEl.classList.add("trap-set-flash");
       }
+      if (state.field?.fieldEffect === "cardTax1") {
+        await dealDamage(who, 1, true);
+        if (state.over) return;
+      }
+      await checkPlayTraps();
+      if (state.over) return;
       await checkOppTraps(oppKey, "onTrapSet");
       render();
       return;
@@ -2407,6 +2435,12 @@ function openSelfDiscardModal(ownHand, maxCount) {
       const msg = `${who === "player" ? "あなた" : "CPU"}はフィールド「${card.name}」を展開！`;
       addLog(msg, who);
       setTicker(msg);
+      if (state.field?.fieldEffect === "cardTax1") {
+        await dealDamage(who, 1, true);
+        if (state.over) return;
+      }
+      await checkPlayTraps();
+      if (state.over) return;
       await checkOppTraps(oppKey, "onField");
       if (!state.over && state.field === card) {
         if (card.fieldEffect === "turnShield2") {
@@ -2431,6 +2465,13 @@ function openSelfDiscardModal(ownHand, maxCount) {
     const playMsg = `${who === "player" ? "あなた" : "CPU"}は「${card.name}」を使用！`;
     addLog(playMsg, who);
     setTicker(playMsg);
+
+    if (state.field?.fieldEffect === "cardTax1") {
+      await dealDamage(who, 1, true);
+      if (state.over) return;
+    }
+    await checkPlayTraps();
+    if (state.over) return;
   
     //determine whether this action triggers twice (bunretsu or onstage)
     let repeatCount = 1;
@@ -2465,12 +2506,20 @@ function openSelfDiscardModal(ownHand, maxCount) {
     const leader = getEffectiveLeader(actor);
 
     if (leader.skillType === "passive") return;
-    if (actor.skillUsedThisTurn || actor.skillUsesLeft <= 0) return;
+    if (leader.skillType === "ultimate") {
+      if (actor.skillUsedThisTurn || actor.ultimateCooldown > 0) return;
+    } else {
+      if (actor.skillUsedThisTurn || actor.skillUsesLeft <= 0) return;
+    }
     if (actor.mana < leader.skillCost) return;
 
     actor.mana -= leader.skillCost;
     actor.skillUsedThisTurn = true;
-    actor.skillUsesLeft--;
+    if (leader.skillType === "ultimate") {
+      actor.ultimateCooldown = 4;
+    } else {
+      actor.skillUsesLeft--;
+    }
     sound.playSe(leader.se || "skill");
 
     if (leader.skillType === "ultimate") {
@@ -2870,50 +2919,253 @@ async function tryRuikaRevive(targetKey) {
     modal.style.display = "flex";
   }
   
+  //cpu AI: 予想ダメージ計算（リーサル＆火力評価用）
+  function estimateCpuCardDamage(card, cost) {
+    if (!card || card.type !== "action" || !card.effect) return 0;
+    const cpu = state.cpu;
+    const opp = state.player;
+    const eff = card.effect;
+    const atkBonus = getAttackBonus("cpu");
+    const wholeBonus =
+      (cpu.statuses.amenbo > 0 ? 2 : 0) +
+      (opp.statuses.amenbo > 0 ? 2 : 0) +
+      getTaigaAttackBonus(cpu) +
+      (cpu.kurotoMode && cpu.kurotoNextAttackPlus3 ? 3 : 0);
+    const dbl = cpu.doubleDamageThisTurn ? 2 : 1;
+    const minus = cpu.damageDealtMinusThisTurn || 0;
+    const mod = (raw) => Math.max(0, raw * dbl - minus);
+
+    if (eff.damagePerCardPlayed) {
+      return mod(((cpu.cardsPlayedThisTurn || 0) + 1) * eff.damagePerCardPlayed + atkBonus + wholeBonus);
+    }
+    if (eff.damage) {
+      let base = eff.damage;
+      if (eff.statusBonusDamage && hasAnyStatus(opp)) base = eff.statusBonusDamage;
+      if (eff.comebackDamage && cpu.hp < opp.hp) base = eff.comebackDamage;
+      if (eff.bullyBonus && cpu.hp > opp.hp) base += eff.bullyBonus;
+      return mod(base + atkBonus + wholeBonus);
+    }
+    if (eff.multiDamage) {
+      const hits = eff.multiDamage.hits + (eff.amenboExtraHits && cpu.statuses.amenbo > 0 ? eff.amenboExtraHits : 0);
+      return mod(eff.multiDamage.amount + atkBonus + wholeBonus) + (hits - 1) * mod(eff.multiDamage.amount + atkBonus);
+    }
+    if (eff.randomMultiDamage) {
+      const avgHits = Math.floor((eff.randomMultiDamage.minHits + eff.randomMultiDamage.maxHits) / 2);
+      return mod(eff.randomMultiDamage.amount + atkBonus + wholeBonus) + (avgHits - 1) * mod(eff.randomMultiDamage.amount + atkBonus);
+    }
+    if (eff.randomDamage) {
+      return mod(Math.floor((eff.randomDamage.min + eff.randomDamage.max) / 2) + atkBonus + wholeBonus);
+    }
+    if (eff.pierceDamage) return mod(eff.pierceDamage + atkBonus + wholeBonus);
+    if (eff.spendAllManaDamage) return mod(cpu.mana * eff.spendAllManaDamage + atkBonus + wholeBonus);
+    if (eff.absorbBoard) return mod(((state.field ? 1 : 0) + opp.traps.length) * 3);
+    if (eff.wipeAllBoard) return mod(((state.field ? 1 : 0) + opp.traps.length + cpu.traps.length) * 2);
+    if (eff.yamikiOrPierceDamage && opp.statuses.yamiki) return mod(eff.yamikiOrPierceDamage);
+    return 0;
+  }
+
+  //cpu AI: 各カードの優先度スコアを算出（マイナスは温存＝今は使わない）
+  function scoreCpuCard(card, cost) {
+    const cpu = state.cpu;
+    const opp = state.player;
+    const eff = card.effect || {};
+    const oppEffectiveHp = opp.hp + opp.shield;
+    const hasAttackInHand = cpu.hand.some(c => c.uid !== card.uid && isAttackCard(c) && getCardCost("cpu", c) <= cpu.mana - cost);
+
+    //二日酔い時は炭酸水を最優先
+    if (cpu.statuses.hangover && isTansansuiCard(card)) return 200;
+
+    //トドメ（リーサル）判定
+    const estDmg = estimateCpuCardDamage(card, cost);
+    const isPierce = Boolean(eff.pierceDamage || (eff.yamikiOrPierceDamage && opp.statuses.yamiki));
+    if (estDmg > 0 && (isPierce ? estDmg >= opp.hp : estDmg >= oppEffectiveHp)) {
+      return 180 + estDmg;
+    }
+
+    let score = 10 + cost * 3;
+
+    //トラップ：空きがあれば堅実にセット
+    if (card.type === "trap") {
+      return 32 + cost * 2;
+    }
+
+    //フィールド：場が空なら高評価、すでにある場合は上書きを慎重に
+    if (card.type === "field") {
+      if (!state.field) return 48;
+      if (state.field.id === card.id) return -20;
+      return state.field.fieldEffect === "noHeal" && cpu.hp < 15 ? 45 : -5;
+    }
+
+    //--- アクションカードの状況判断 ---
+    //バフ・コスト軽減・2回発動系は攻撃カードとセットで先に使う
+    if (eff.turnAttackBonus || eff.doubleDamageThisTurn) {
+      return hasAttackInHand ? 95 : -15;
+    }
+    if (eff.doubleNextLowCost) {
+      const hasLowCost = cpu.hand.some(c => c.uid !== card.uid && c.type === "action" && c.cost <= 2 && !c.effect?.doubleNextLowCost);
+      return hasLowCost ? 90 : -15;
+    }
+    if (eff.nextCardCostMinus) {
+      const hasOther = cpu.hand.some(c => c.uid !== card.uid && getCardCost("cpu", c) > 0);
+      return hasOther ? 85 : -10;
+    }
+
+    //ドロー・サーチ系は選択肢を増やすため序盤に使う（手札満杯なら温存）
+    if (eff.draw || eff.scryDeckTop5Pick1) {
+      if (cpu.hand.length >= getMaxHand(cpu)) return -10;
+      score += 50;
+    }
+
+    //回復系：HPが減っている or 病み期解除なら高評価、ほぼ満タンなら温存
+    if (eff.heal || eff.maxHpUpAndHeal || eff.cureHangoverOrHeal) {
+      const missingHp = cpu.maxHp - cpu.hp;
+      if (cpu.statuses.yamiki) score += 75;
+      else if (missingHp >= 5) score += 55;
+      else if (missingHp >= 2) score += 25;
+      else if (!estDmg && !eff.maxHpUpAndHeal) return -15;
+    }
+
+    //状態異常解除系：状態異常がなければ温存
+    if (eff.cureAllStatus || eff.cureOneStatusBonusDraw) {
+      if (!hasAnyStatus(cpu)) return -20;
+      score += 70;
+    }
+
+    //盤面吸収・破壊系：対象が0枚なら無駄撃ちしない
+    if (eff.absorbBoard) {
+      const targets = (state.field ? 1 : 0) + opp.traps.length;
+      return targets === 0 ? -25 : 40 + targets * 25;
+    }
+    if (eff.wipeAllBoard) {
+      const targets = (state.field ? 1 : 0) + opp.traps.length + cpu.traps.length;
+      return targets <= 1 ? -15 : 35 + targets * 18;
+    }
+    if (eff.destroyOppTrapAndDraw) {
+      return opp.traps.length > 0 ? 68 : -20;
+    }
+    if (eff.destroyField) {
+      return state.field ? 55 : -20;
+    }
+
+    //ハンデス・強奪系：相手の手札が0枚なら温存
+    if (eff.chooseOppDiscard || eff.oppDiscard || eff.stealOppHandCard) {
+      if (opp.hand.length === 0) return -20;
+      score += 50;
+    }
+
+    //コンボカード（漢論など）はターンの後半に回す
+    if (eff.damagePerCardPlayed) {
+      const otherPlayable = cpu.hand.some(c => c.uid !== card.uid && getCardCost("cpu", c) <= cpu.mana - cost);
+      score = otherPlayable ? 15 : 45 + estDmg * 4;
+    } else if (eff.spendAllManaDamage) {
+      score = cpu.mana >= 4 ? 30 + estDmg * 3 : 5;
+    } else if (estDmg > 0) {
+      score += 25 + estDmg * 4;
+    }
+
+    //シールド・デバフ付与
+    if (eff.shield) score += cpu.statuses.yamiki ? -10 : 28;
+    if (eff.inflictOppStatus || eff.yamikiOrPierceDamage || eff.oppNextTurnCostPlus || eff.oppNextTurnDamageMinus) {
+      score += 42;
+    }
+
+    return score;
+  }
+
   //cpu turn logic
   async function runCpuTurn() {
     const cpu = state.cpu;
+    const opp = state.player;
+    const cpuLeader = getEffectiveLeader(cpu);
 
-    if (cpu.leader.skillType === "ultimate" && cpu.skillUsesLeft > 0 && state.turn >= 3) {
-      await useLeaderSkill("cpu");
-      await waitStatusToast();
-      await sleep(1000);
+    //1. ターン開始時に撃つべき必殺技（ちゃちゃ・キャバナ・連山リーサル）
+    if (cpuLeader.skillType === "ultimate" && cpu.ultimateCooldown <= 0) {
+      let useEarlyUlt = false;
+      if (cpuLeader.id === "chacha" && state.turn >= 2 && cpu.hand.length <= getMaxHand(cpu) - 1) {
+        useEarlyUlt = true;
+      } else if (cpuLeader.id === "kyabana") {
+        const injured = cpu.hp <= cpu.maxHp - 5;
+        const hasAtk = cpu.hand.some(c => isAttackCard(c) && getCardCost("cpu", c) <= cpu.mana);
+        if (injured || hasAnyStatus(cpu) || (state.turn >= 2 && hasAtk) || opp.hp + opp.shield <= 4) {
+          useEarlyUlt = true;
+        }
+      } else if (cpuLeader.id === "renzan" && opp.hp + opp.shield <= 6) {
+        useEarlyUlt = true;
+      }
+
+      if (useEarlyUlt) {
+        await useLeaderSkill("cpu");
+        await waitStatusToast();
+        await sleep(950);
+      }
     }
 
+    //2. 攻撃前に撃つと強いヒロパ（檀黎斗・あめんぼ）
+    const activeLeader = getEffectiveLeader(cpu);
+    if (
+      !state.over &&
+      activeLeader.skillType === "heroPower" &&
+      !cpu.skillUsedThisTurn &&
+      cpu.mana >= activeLeader.skillCost
+    ) {
+      const hasAtkAfterSkill = cpu.hand.some(c => isAttackCard(c) && getCardCost("cpu", c) <= cpu.mana - activeLeader.skillCost);
+      const shouldUseEarlyHp =
+        (activeLeader.id === "ruika" && cpu.kurotoMode && hasAtkAfterSkill) ||
+        (activeLeader.id === "amenbo" && (cpu.shield + 2 >= 5 || hasAtkAfterSkill));
+      if (shouldUseEarlyHp) {
+        await useLeaderSkill("cpu");
+        await waitStatusToast();
+        await sleep(900);
+      }
+    }
+
+    //3. スコアリングしながら最適な順番でカードをプレイ
     let acted = true;
     while (acted && !state.over) {
       acted = false;
       const playable = cpu.hand
-        .map((card, idx) => ({ card, idx, cost: getCardCost("cpu", card) }))
+        .map((card, idx) => {
+          const cost = getCardCost("cpu", card);
+          return { card, idx, cost, score: scoreCpuCard(card, cost) };
+        })
         .filter(entry => {
           if (entry.cost > cpu.mana) return false;
           if (isFailedByHangover(cpu, entry.card)) return false;
           if (entry.card.type === "trap" && cpu.traps.length >= GAME_CONFIG.maxTraps) return false;
           if (cpu.attackLockedThisTurn && isAttackCard(entry.card)) return false;
-          return true;
+          return entry.score > 0;
         })
-        .sort((firstEntry, secondEntry) => {
-          if (cpu.statuses.hangover) {
-            const firstCure = isTansansuiCard(firstEntry.card) ? 1 : 0;
-            const secondCure = isTansansuiCard(secondEntry.card) ? 1 : 0;
-            if (firstCure !== secondCure) return secondCure - firstCure;
-          }
-          return secondEntry.cost - firstEntry.cost;
-        });
+        .sort((a, b) => b.score - a.score);
 
       if (playable.length > 0) {
         await playCard("cpu", playable[0].idx);
         await waitStatusToast();
         acted = true;
-        await sleep(1250);
+        await sleep(1150);
+        continue;
+      }
+
+      //連山の必殺技：マナを使い切った後に発動してマナ全回復＋2ドローで追撃！
+      if (
+        !state.over &&
+        cpu.leader.id === "renzan" &&
+        cpu.ultimateCooldown <= 0 &&
+        state.turn >= 2 &&
+        cpu.mana <= Math.floor(cpu.maxMana / 2)
+      ) {
+        await useLeaderSkill("cpu");
+        await waitStatusToast();
+        await sleep(950);
+        acted = true;
       }
     }
 
-    const cpuLeader = getEffectiveLeader(cpu);
-    if (!state.over && cpuLeader.skillType === "heroPower" && !cpu.skillUsedThisTurn && cpu.mana >= cpuLeader.skillCost) {
+    //4. 余ったマナでヒロパを使用
+    const finalLeader = getEffectiveLeader(cpu);
+    if (!state.over && finalLeader.skillType === "heroPower" && !cpu.skillUsedThisTurn && cpu.mana >= finalLeader.skillCost) {
       await useLeaderSkill("cpu");
       await waitStatusToast();
-      await sleep(950);
+      await sleep(900);
     }
 
     if (!state.over) {
@@ -3123,13 +3375,13 @@ async function tryRuikaRevive(targetKey) {
       skillBtn.disabled =
         state.current !== "player" || state.busy || state.over ||
         player.skillUsedThisTurn || player.mana < playerLeader.skillCost;
-    } else {
-      const title = player.skillUsesLeft > 0 ? "必殺技" : "使用済";
-      skillBtn.innerHTML = `<span class="big-skill-title">${title}</span><span class="big-skill-sub">${playerLeader.skillName}</span>`;
-      skillBtn.disabled =
-        state.current !== "player" || state.busy || state.over ||
-        player.skillUsesLeft <= 0 || player.mana < playerLeader.skillCost;
-    }
+      } else {
+        const title = player.ultimateCooldown > 0 ? `あと${player.ultimateCooldown}T` : "必殺技";
+        skillBtn.innerHTML = `<span class="big-skill-title">${title}</span><span class="big-skill-sub">${playerLeader.skillName}</span>`;
+        skillBtn.disabled =
+          state.current !== "player" || state.busy || state.over ||
+          player.ultimateCooldown > 0 || player.mana < playerLeader.skillCost;
+      }
     document.getElementById("end-turn-btn").disabled =
       state.current !== "player" || state.busy || state.over;
   
@@ -3337,7 +3589,7 @@ async function tryRuikaRevive(targetKey) {
       !state.busy &&
       !state.over &&
       !player.skillUsedThisTurn &&
-      player.skillUsesLeft > 0 &&
+      (leader.skillType === "ultimate" ? player.ultimateCooldown <= 0 : player.skillUsesLeft > 0) &&
       player.mana >= leader.skillCost
     );
   
@@ -3366,7 +3618,9 @@ async function tryRuikaRevive(targetKey) {
         hintText = "【常時発動】条件を満たすと自動で効果が発揮されます";
       }
     } else if (leader.skillType === "ultimate") {
-      hintText = `【切り札】試合中1回のみ使用可能（残り ${player.skillUsesLeft} 回）`;
+      hintText = player.ultimateCooldown > 0
+        ? `【切り札】再使用まであと ${player.ultimateCooldown} ターン`
+        : "【切り札】使用可能（使用後4ターン経過で再使用可）";
     } else {
       hintText = `【毎ターン使用可能】消費マナ: ${leader.skillCost}（このターン: ${player.skillUsedThisTurn ? "使用済" : "使用可能"}）`;
     }
@@ -3735,7 +3989,9 @@ function openLeaderModal(who) {
   
     let statusText = "";
     if (leader.skillType === "ultimate") {
-      statusText = actor.skillUsesLeft > 0 ? `必殺技：残り ${actor.skillUsesLeft} 回` : "必殺技：使用済み";
+      statusText = actor.ultimateCooldown > 0
+        ? `必殺技：あと ${actor.ultimateCooldown} ターンで再使用可`
+        : "必殺技：使用可能（CT4ターン）";
     } else if (leader.skillType === "heroPower") {
       statusText = actor.skillUsedThisTurn ? "このターン：使用済み" : "このターン：使用可能";
     } else if (leader.id === "ruika") {
@@ -4019,6 +4275,7 @@ function openLeaderModal(who) {
           const cardCost = getCardCost("player", selectedCard);
           if (!canPlayerPlayCard(selectedCard, cardCost)) return;
           if (typeof online !== "undefined" && online.isGuest()) {
+            if (selectedCard.id) markCardAsUsed(selectedCard.id);
             closeCardModal();
             state.selectedIndex = null;
             online.sendAction("playCard", { handIndex: targetIndex });
@@ -4057,7 +4314,7 @@ function openLeaderModal(who) {
               !state.busy &&
               !state.over &&
               !player.skillUsedThisTurn &&
-              player.skillUsesLeft > 0 &&
+              (effLeader.skillType === "ultimate" ? player.ultimateCooldown <= 0 : player.skillUsesLeft > 0) &&
               player.mana >= effLeader.skillCost
             );
             if (canUse) {
@@ -4080,6 +4337,7 @@ function openLeaderModal(who) {
             const cardCost = getCardCost("player", selectedCard);
             if (!canPlayerPlayCard(selectedCard, cardCost)) return;
             if (typeof online !== "undefined" && online.isGuest()) {
+              if (selectedCard.id) markCardAsUsed(selectedCard.id);
               closeCardModal();
               state.selectedIndex = null;
               online.sendAction("playCard", { handIndex: targetIndex });
@@ -4164,7 +4422,79 @@ function openLeaderModal(who) {
     if (retryBtn) {
       retryBtn.onclick = () => location.reload();
     }
+
+    //ルール説明モーダルの開閉・タブ切替
+    const rulesModal = document.getElementById("rules-modal");
+    const openRulesModal = (defaultTab = "basic") => {
+      if (!rulesModal) return;
+      sound.playSe("button");
+      rulesModal.querySelectorAll(".rules-tab").forEach(btn => {
+        btn.classList.toggle("is-active", btn.dataset.rulesTab === defaultTab);
+      });
+      rulesModal.querySelectorAll(".rules-panel").forEach(panel => {
+        panel.classList.toggle("is-active", panel.dataset.rulesPanel === defaultTab);
+      });
+      rulesModal.style.display = "flex";
+    };
+
+    const openRulesBtn = document.getElementById("open-rules-btn");
+    if (openRulesBtn) openRulesBtn.onclick = () => openRulesModal("basic");
+
+    const battleRulesBtn = document.getElementById("battle-rules-btn");
+    if (battleRulesBtn) battleRulesBtn.onclick = () => openRulesModal("basic");
+
+    const rulesCloseBtn = document.getElementById("rules-close-btn");
+    if (rulesCloseBtn && rulesModal) {
+      rulesCloseBtn.onclick = () => {
+        sound.playSe("button");
+        rulesModal.style.display = "none";
+      };
+    }
+
+    if (rulesModal) {
+      rulesModal.onclick = (event) => {
+        if (event.target === rulesModal) rulesModal.style.display = "none";
+      };
+      rulesModal.querySelectorAll(".rules-tab").forEach(tabBtn => {
+        tabBtn.onclick = () => {
+          sound.playSe("button");
+          const target = tabBtn.dataset.rulesTab;
+          rulesModal.querySelectorAll(".rules-tab").forEach(b => {
+            b.classList.toggle("is-active", b.dataset.rulesTab === target);
+          });
+          rulesModal.querySelectorAll(".rules-panel").forEach(p => {
+            p.classList.toggle("is-active", p.dataset.rulesPanel === target);
+          });
+        };
+      });
+    }
   
+    //カード図鑑モーダルの開閉・フィルター切替
+    const dexModal = document.getElementById("dex-modal");
+    const openDexBtn = document.getElementById("open-dex-btn");
+    const dexCloseBtn = document.getElementById("dex-close-btn");
+
+    if (openDexBtn) {
+      openDexBtn.onclick = () => openCardDexModal("all");
+    }
+    if (dexCloseBtn && dexModal) {
+      dexCloseBtn.onclick = () => {
+        sound.playSe("button");
+        dexModal.style.display = "none";
+      };
+    }
+    if (dexModal) {
+      dexModal.onclick = (event) => {
+        if (event.target === dexModal) dexModal.style.display = "none";
+      };
+      dexModal.querySelectorAll(".dex-tab").forEach(tabBtn => {
+        tabBtn.onclick = () => {
+          sound.playSe("button");
+          renderCardDex(tabBtn.dataset.dexFilter || "all");
+        };
+      });
+    }
+
     window.addEventListener("resize", fitBattleScreen);
     window.addEventListener("orientationchange", fitBattleScreen);
     if (window.visualViewport) {
@@ -4946,6 +5276,98 @@ function openDeckScryModal(candidates) {
       return `💥 予想ダメージ：${applyHitMod(4)}（相手が①を選択時）`;
     }
     return "";
+  }
+
+  //カード図鑑：使用済みカードIDをlocalStorageで管理
+  const USED_CARDS_STORAGE_KEY = "puripuri_used_cards_v1";
+
+  function getUsedCardIds() {
+    try {
+      const raw = localStorage.getItem(USED_CARDS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function markCardAsUsed(cardId) {
+    if (!cardId) return;
+    const used = getUsedCardIds();
+    if (used.has(cardId)) return;
+    used.add(cardId);
+    try {
+      localStorage.setItem(USED_CARDS_STORAGE_KEY, JSON.stringify(Array.from(used)));
+    } catch (_) {}
+  }
+
+  function openCardDexModal(filterType = "all") {
+    const dexModal = document.getElementById("dex-modal");
+    if (!dexModal) return;
+    sound.playSe("button");
+    renderCardDex(filterType);
+    dexModal.style.display = "flex";
+  }
+
+  function renderCardDex(filterType = "all") {
+    const dexModal = document.getElementById("dex-modal");
+    const gridEl = document.getElementById("dex-grid");
+    const progressEl = document.getElementById("dex-progress");
+    if (!dexModal || !gridEl || typeof CARD_TEMPLATES === "undefined") return;
+
+    dexModal.querySelectorAll(".dex-tab").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.dexFilter === filterType);
+    });
+
+    const usedIds = getUsedCardIds();
+    const totalCount = CARD_TEMPLATES.length;
+    const unlockedCount = CARD_TEMPLATES.filter(c => usedIds.has(c.id)).length;
+    if (progressEl) {
+      progressEl.textContent = `${unlockedCount} / ${totalCount}`;
+    }
+
+    const filtered = CARD_TEMPLATES.filter(c => filterType === "all" || c.type === filterType);
+    const typeMap = { action: "アクション", trap: "トラップ", field: "フィールド" };
+
+    gridEl.innerHTML = "";
+    filtered.forEach(card => {
+      const unlocked = usedIds.has(card.id);
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = `dex-card type-${card.type}${unlocked ? " is-unlocked" : " is-locked"}`;
+
+      if (unlocked) {
+        const artHtml = card.image
+          ? `<img src="${card.image}" alt="${card.name}" loading="lazy" />`
+          : `<span>${card.emoji || "🃏"}</span>`;
+        item.innerHTML = `
+          <div class="dex-card-top">
+            <span class="dex-card-cost">${card.cost}</span>
+            <span class="dex-card-type">${typeMap[card.type] || ""}</span>
+          </div>
+          <div class="dex-card-art">${artHtml}</div>
+          <div class="dex-card-name">${card.name}</div>
+        `;
+        item.onclick = () => {
+          sound.playSe("button");
+          openCardPreviewModal(card, `カード図鑑（${typeMap[card.type] || ""}）`);
+        };
+      } else {
+        item.disabled = true;
+        item.innerHTML = `
+          <div class="dex-card-top">
+            <span class="dex-card-cost">?</span>
+            <span class="dex-card-type">${typeMap[card.type] || ""}</span>
+          </div>
+          <div class="dex-card-art is-locked-art">
+            <img src="images/card-back.png" alt="未開放" loading="lazy" />
+          </div>
+          <div class="dex-card-name">？？？</div>
+        `;
+      }
+
+      gridEl.appendChild(item);
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
