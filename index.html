@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>暇人のプリプリ学校 カードバトル</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#142c22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ぷりぷりバトル" />
+  <link rel="apple-touch-icon" href="images/icon-512.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
@@ -122,8 +128,8 @@
 
         <!-- 右：画像ボタン（ルール・音声・ログ・終了） -->
         <div class="brass-btn-group">
-          <button id="battle-rules-btn" class="header-img-btn header-rules-btn" title="遊び方・ルール説明" aria-label="ルール説明">
-            ?
+          <button id="battle-rules-btn" class="header-img-btn" title="遊び方・ルール説明" aria-label="ルール説明">
+            <img src="images/help.png" alt="ルール説明" />
           </button>
           <button id="mute-btn" class="header-img-btn" title="ミュート切替" aria-label="音声切替">
             <img id="mute-btn-img" src="images/music_on.png" alt="音声切替" />
