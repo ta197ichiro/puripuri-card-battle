@@ -5401,4 +5401,9 @@ function openDeckScryModal(candidates) {
     }
     //タイトル画面の初期描画を邪魔しないよう少し遅らせてプリロード開始
     setTimeout(preloadAllGameImages, 300);
+
+    //PWA用 Service Worker 登録（HTTPS環境でのみ動作）
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
   });

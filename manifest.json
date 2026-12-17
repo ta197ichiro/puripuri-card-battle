@@ -1,0 +1,21 @@
+{
+    "name": "暇人のプリプリ学校 ぷりぷりカードバトル",
+    "short_name": "ぷりぷりバトル",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#142c22",
+    "theme_color": "#142c22",
+    "icons": [
+      {
+        "src": "images/icon-192.png",
+        "sizes": "192x192",
+        "type": "image/png"
+      },
+      {
+        "src": "images/icon-512.png",
+        "sizes": "512x512",
+        "type": "image/png"
+      }
+    ]
+  }
