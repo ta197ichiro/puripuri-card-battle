@@ -4125,12 +4125,19 @@ function openLeaderModal(who) {
         who,
         card: {
           name: card.name,
+          type: card.type || "action",
+          cost: card.cost,
           image: card.image || "",
           emoji: card.emoji || "🃏",
           short: card.short || card.desc || "",
+          desc: card.desc || card.short || "",
+          flavor: card.flavor || "",
           isTrapSet: Boolean(card.isTrapSet)
         }
       });
+    } else if (!syncOnline && !card.isTrapSet && card.type === "action") {
+      //ゲスト側でもアクションカード使用時に履歴の山へ追加
+      recordPlayedCard(who, card);
     }
 
     return new Promise(resolve => {
