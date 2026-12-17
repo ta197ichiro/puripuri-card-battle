@@ -397,7 +397,7 @@ const GAME_CONFIG = {
       short: "自分の手札を全入替", desc: "自分の手札をすべて山札に戻してシャッフルし、同じ枚数だけ引き直す。",
       flavor: "ちゃちゃ・ファミ・ましゃの3人組（ホルモンは拒否）。",
       effect: { shuffleOwnHandToDeck: true },
-      voice:"sounds/OBK.m4a",
+      voice:"sounds/OBK.mp3",
       voiceVolume:3.0
     },
     {
@@ -416,7 +416,7 @@ const GAME_CONFIG = {
       voiceVolume: 0.3
     },
     {
-      id: "act_soran", name: "キャバナのソーラン節", type: "action", cost: 2, count: 2, emoji: "🌊", image: "images/キャバナのソーラン節.jpg",
+      id: "act_soran", name: "キャバナのソーラン節", type: "action", cost: 2, count: 2, emoji: "🌊", image: "images/soran.jpg",
       short: "1ダメ×2〜4回", desc: "相手に2ダメージを2〜4回ランダムに与える。",
       flavor: "急に踊り出す異常行動。",
       effect: { randomMultiDamage: { minHits: 2, maxHits: 4, amount: 1 } },
@@ -539,7 +539,7 @@ const GAME_CONFIG = {
       voice:"sounds/keiken.mov"
     },
     {
-      id: "trap_hontoni", name: "「ほんとにそれで！」", type: "trap", cost: 1, count: 1, emoji: "🙌", image: "images/ほんとにそれで.jpg",
+      id: "trap_hontoni", name: "「ほんとにそれで！」", type: "trap", cost: 1, count: 1, emoji: "🙌", image: "images/honsore.jpg",
       trigger: "onHeal", short: "回復反応：同量回復(最低3)＆1ドロー",
       desc: "【トラップ】相手が回復した時、自分も同じ量（最低3）だけHPを回復し、カードを1枚引く。",
       flavor: "1mmでも共感すると発動するるいかの共感力。",

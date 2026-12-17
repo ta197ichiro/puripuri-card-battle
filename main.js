@@ -3443,8 +3443,8 @@ async function tryRuikaRevive(targetKey) {
             }, { once: true });
           }
     
-        const thumbHtml = card.image
-          ? `<img src="${card.image}" alt="${card.name}" />`
+          const thumbHtml = card.image
+          ? `<img src="${card.image}" alt="${card.name}" decoding="sync" />`
           : (card.emoji || "🃏");
     
         const failStampHtml = isHangoverFailed
@@ -3554,7 +3554,7 @@ async function tryRuikaRevive(targetKey) {
     document.getElementById("modal-cost").textContent = cost;
     document.getElementById("modal-type").textContent = typeLabel;
     document.getElementById("modal-art").innerHTML = card.image
-      ? `<img src="${card.image}" alt="${card.name}" />`
+      ? `<img src="${card.image}" alt="${card.name}" decoding="sync" />`
       : (card.emoji || "🃏");
       document.getElementById("modal-name").textContent = card.name;
     document.getElementById("modal-desc").textContent = card.desc;
@@ -3771,7 +3771,7 @@ async function tryRuikaRevive(targetKey) {
       cardEl.style.zIndex = String(idx + 1);
   
       const artHtml = card.image
-        ? `<img src="${card.image}" alt="${card.name}" />`
+        ? `<img src="${card.image}" alt="${card.name}" decoding="sync" />`
         : (card.emoji || "🃏");
   
       cardEl.innerHTML = `
@@ -5370,9 +5370,35 @@ function openDeckScryModal(candidates) {
     });
   }
 
+  //全カード・リーダー画像を裏で事前読み込み＆デコード（チラつき防止）
+  const preloadedImageCache = [];
+  function preloadAllGameImages() {
+    const urls = new Set();
+    if (typeof CARD_TEMPLATES !== "undefined") {
+      CARD_TEMPLATES.forEach(c => { if (c.image) urls.add(c.image); });
+    }
+    if (typeof LEADERS !== "undefined") {
+      LEADERS.forEach(l => {
+        if (l.image) urls.add(l.image);
+        if (l.kurotoImage) urls.add(l.kurotoImage);
+      });
+    }
+    urls.add("images/card-back.png");
+
+    urls.forEach(src => {
+      const img = new Image();
+      img.decoding = "sync";
+      img.src = src;
+      if (img.decode) img.decode().catch(() => {});
+      preloadedImageCache.push(img); //GCでキャッシュが消えないよう保持
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initEvents();
     if (typeof initSelectScreen === "function") {
       initSelectScreen();
     }
+    //タイトル画面の初期描画を邪魔しないよう少し遅らせてプリロード開始
+    setTimeout(preloadAllGameImages, 300);
   });
