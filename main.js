@@ -29,7 +29,7 @@ const sound = {
       hangover_fail: "sounds/se_hangover_fail.mp3",
       heal: "sounds/se_heal.mp3",
       shield: "sounds/se_shield.mp3",
-      status_amenbo: "sounds/amenboka.mp3",
+      status_amenbo: "sounds/amennboka.mp3",
       trap: "sounds/se_trap.mp3",
       status_debuff: "sounds/se_status_debuff.mp3",
       battle_start: "sounds/se_battle_start.mp3",
@@ -821,7 +821,7 @@ function pulseStatusPanel(targetKey, pulseClass, syncOnline = true) {
   }
   const panelEl = document.getElementById(`${targetKey}-panel`);
   if (!panelEl) return;
-  panelEl.classList.remove("status-pulse-yamiki", "status-pulse-amenbo", "status-pulse-hangover", "drunk-wobble");
+  panelEl.classList.remove("status-pulse-yamiki", "status-pulse-amenbo", "status-pulse-hangover", "drunk-wobble", "fire-hit-flash", "aoya-barrier-flash");
   void panelEl.offsetWidth;
   panelEl.classList.add(pulseClass);
 }
@@ -1989,15 +1989,13 @@ function openSelfDiscardModal(ownHand, maxCount) {
           let finalDmg = trapRes.halved ? Math.ceil(hitDmg / 2) : hitDmg;
           if (actor.doubleDamageThisTurn) finalDmg *= 2;
           if (isMultiHit) {
-            const oppPanel = document.getElementById(`${oppKey}-panel`);
-            if (oppPanel) {
-              oppPanel.classList.remove("fire-hit-flash");
-              void oppPanel.offsetWidth;
-              oppPanel.classList.add("fire-hit-flash");
-            }
+            pulseStatusPanel(oppKey, "fire-hit-flash");
             spawnPopup(oppKey, `🔥 ${hitIdx + 1} HIT!`, "fire-hit");
           }
           await dealDamage(oppKey, finalDmg, pierce);
+          if (isMultiHit && typeof online !== "undefined" && online.isHost()) {
+            online.syncState();
+          }
           if (isMultiHit && hitIdx < totalHits.length - 1 && !state.over) {
             await sleep(180);
           }
@@ -2625,14 +2623,12 @@ function openSelfDiscardModal(ownHand, maxCount) {
           for (let hitIdx = 0; hitIdx < hits && !state.over; hitIdx++) {
             let hitDmg = 1 + (hitIdx === 0 ? firstHitBonus : 0);
             if (actor.doubleDamageThisTurn) hitDmg *= 2;
-            const oppPanel = document.getElementById(`${oppKey}-panel`);
-            if (oppPanel) {
-              oppPanel.classList.remove("fire-hit-flash");
-              void oppPanel.offsetWidth;
-              oppPanel.classList.add("fire-hit-flash");
-            }
+            pulseStatusPanel(oppKey, "fire-hit-flash");
             spawnPopup(oppKey, `🔥 ${hitIdx + 1} HIT!`, "fire-hit");
             await dealDamage(oppKey, hitDmg, false);
+            if (typeof online !== "undefined" && online.isHost()) {
+              online.syncState();
+            }
             if (hitIdx < hits - 1 && !state.over) {
               await sleep(180);
             }
