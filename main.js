@@ -8,15 +8,17 @@ const sound = {
     lastPlayedAt: {},
     currentVoice: null,
     unlocked: false,
+    sePool: [],
+    sePoolIdx: 0,
     voicePool: [],
     voicePoolIdx: 0,
-    actionVoiceVolume: 0.7, // アクションカード使用ボイスの基準音量（0.0〜1.0）
-    trapVoiceVolume: 0.8,   // トラップ発動ボイスの基準音量（0.0〜1.0）
-    winVoiceVolume: 0.85,   // 勝利時ボイスの基準音量（0.0〜1.0）
-    startVoiceVolume: 0.85, // 対戦開始ボイスの基準音量（0.0〜1.0）
-    passiveVoiceVolume: 0.85,  // パッシブ発動ボイスの基準音量（0.0〜1.0）
-    ultimateVoiceVolume: 0.9,  // 必殺技発動ボイスの基準音量（0.0〜1.0）
-    heroPowerVoiceVolume: 0.85, // ヒロパ発動ボイスの基準音量（0.0〜1.0）
+    actionVoiceVolume: 1.0, // アクションカード使用ボイスの基準音量（0.0〜1.0）
+    trapVoiceVolume: 1.0,   // トラップ発動ボイスの基準音量（0.0〜1.0）
+    winVoiceVolume: 1.0,    // 勝利時ボイスの基準音量（0.0〜1.0）
+    startVoiceVolume: 1.0,  // 対戦開始ボイスの基準音量（0.0〜1.0）
+    passiveVoiceVolume: 1.0,   // パッシブ発動ボイスの基準音量（0.0〜1.0）
+    ultimateVoiceVolume: 1.0,  // 必殺技発動ボイスの基準音量（0.0〜1.0）
+    heroPowerVoiceVolume: 1.0, // ヒロパ発動ボイスの基準音量（0.0〜1.0）
 
     fileMap: {
       play: "sounds/se_play.mp3",
@@ -38,13 +40,13 @@ const sound = {
       if (!this.bgm) {
         this.bgm = new Audio("sounds/bgm.mp3");
         this.bgm.loop = true;
-        this.bgm.volume = 0.25;
+        this.bgm.volume = 0.3;
         this.bgm.preload = "auto";
       }
       if (!this.titleBgm) {
         this.titleBgm = new Audio("sounds/bgm_title.mp3");
         this.titleBgm.loop = true;
-        this.titleBgm.volume = 0.25;
+        this.titleBgm.volume = 0.35;
         this.titleBgm.preload = "auto";
       }
       Object.entries(this.fileMap).forEach(([key, src]) => {
@@ -63,31 +65,26 @@ const sound = {
       this.unlocked = true;
       this.init();
 
-      //ボイス用のAudio要素を8つ作って極小無音WAVでSafariの自動再生ブロックを確実に解錠
+      //完全に無音のWAVデータだけでSE用・ボイス用プールを解錠（本物の効果音は一切鳴らさない）
       const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      if (this.sePool.length === 0) {
+        for (let i = 0; i < 6; i++) {
+          this.sePool.push(new Audio(silentWav));
+        }
+      }
       if (this.voicePool.length === 0) {
         for (let i = 0; i < 8; i++) {
           this.voicePool.push(new Audio(silentWav));
         }
       }
 
-      const silentTargets = [...Object.values(this.seCache), ...this.voicePool];
-      silentTargets.forEach(a => {
-        const initialSrc = a.src;
-        a.muted = true;
+      [...this.sePool, ...this.voicePool].forEach(a => {
         const p = a.play();
         if (p && typeof p.then === "function") {
           p.then(() => {
-            if (a.src === initialSrc) {
-              a.pause();
-              a.currentTime = 0;
-              a.muted = false;
-            }
-          }).catch(() => {
-            a.muted = false;
-          });
-        } else {
-          a.muted = false;
+            a.pause();
+            a.currentTime = 0;
+          }).catch(() => {});
         }
       });
     },
@@ -120,7 +117,7 @@ const sound = {
       this.bgm.currentTime = 0;
     },
 
-    switchBgm(src, volume = 0.25, syncOnline = true) {
+    switchBgm(src, volume = 0.3, syncOnline = true) {
       if (!src) return;
       if (syncOnline && typeof online !== "undefined" && online.isHost()) {
         online.pushEvent("bgm", { src, volume });
@@ -141,10 +138,17 @@ const sound = {
       if (syncOnline && typeof online !== "undefined" && online.isHost() && typeOrPath !== "button") {
         online.pushEvent("se", { key: typeOrPath });
       }
-      const cached = this.seCache[typeOrPath];
-      const audio = cached || new Audio(this.fileMap[typeOrPath] || typeOrPath);
+      const src = this.fileMap[typeOrPath] || typeOrPath;
+      let audio = this.sePool.find(a => a.paused || a.ended);
+      if (!audio) {
+        audio = this.sePool.length > 0
+          ? this.sePool[(this.sePoolIdx++) % this.sePool.length]
+          : new Audio();
+      }
+      audio.pause();
       audio.muted = false;
-      audio.volume = 0.3;
+      audio.src = src;
+      audio.volume = 0.55;
       audio.currentTime = 0;
       if (onEnded) {
         audio.addEventListener("ended", onEnded, { once: true });
