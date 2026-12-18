@@ -2645,34 +2645,61 @@ function openSelfDiscardModal(ownHand, maxCount) {
           }
   
           case "amenbo": {
-            await showCutin(
-              "HERO POWER!",
-              leader.skillName,
-              "シールド+2＆相手にあめんぼ化現象を付与！（盾5以上でケツドロップ炸裂！）",
-              leader.image
-            );
+            const isHipDrop = actor.shield >= 5;
+            const dropDmg = actor.shield;
+
+            //相手をあめんぼ化現象にするか選択
+            let applyAmenbo = true;
+            if (who === "player") {
+              applyAmenbo = await openAmenboStatusChoiceModal();
+            } else if (typeof online !== "undefined" && online.isHost()) {
+              const res = await online.requestGuestChoice("amenboStatusChoice");
+              applyAmenbo = Boolean(res);
+            } else {
+              //CPU：相手が未発症かつ攻撃手段がある、またはケツドロップ時なら付与
+              applyAmenbo = opp.statuses.amenbo <= 0;
+            }
             if (state.over) break;
-  
-            addShield(who, 2);
-            applyStatus(oppKey, "amenbo");
-            addLog("あめんぼの「でかいケツで解決！」発動！シールド+2＆相手にあめんぼ化現象を付与！", who);
-            await waitStatusToast();
-  
-            if (!state.over && actor.shield >= 5) {
-              const dropDmg = actor.shield;
+
+            if (isHipDrop) {
               actor.shield = 0;
               render();
               await showCutin(
                 "HIP DROP!!",
                 "ケツドロップ炸裂！",
-                `自重に耐えきれずシールド${dropDmg}を全消費！相手に${dropDmg}ダメージ！`,
+                `シールド${dropDmg}を全消費！相手に${dropDmg}ダメージ${applyAmenbo ? "＆あめんぼ化付与！" : "！"}`,
                 leader.image
               );
+              if (state.over) break;
+
+              if (applyAmenbo) {
+                applyStatus(oppKey, "amenbo");
+                await waitStatusToast();
+              }
               if (!state.over) {
                 let finalDmg = dropDmg;
                 if (actor.doubleDamageThisTurn) finalDmg *= 2;
                 addLog(`あめんぼのケツドロップ炸裂！シールド${dropDmg}を全消費して相手に${finalDmg}ダメージ！`, who);
                 await dealDamage(oppKey, finalDmg, false);
+              }
+            } else {
+              await showCutin(
+                "HERO POWER!",
+                leader.skillName,
+                applyAmenbo
+                  ? "シールド+2＆相手にあめんぼ化現象を付与！"
+                  : "シールド+2！（あめんぼ化は付与しない）",
+                leader.image
+              );
+              if (state.over) break;
+
+              addShield(who, 2);
+              if (applyAmenbo) {
+                applyStatus(oppKey, "amenbo");
+                addLog("あめんぼの「でかいケツで解決！」発動！シールド+2＆相手にあめんぼ化現象を付与！", who);
+                await waitStatusToast();
+              } else {
+                addLog("あめんぼの「でかいケツで解決！」発動！シールド+2！", who);
               }
             }
             break;
@@ -3176,7 +3203,7 @@ async function tryRuikaRevive(targetKey) {
       const hasAtkAfterSkill = cpu.hand.some(c => isAttackCard(c) && getCardCost("cpu", c) <= cpu.mana - activeLeader.skillCost);
       const shouldUseEarlyHp =
         (activeLeader.id === "ruika" && cpu.kurotoMode && hasAtkAfterSkill) ||
-        (activeLeader.id === "amenbo" && (cpu.shield + 2 >= 5 || hasAtkAfterSkill));
+        (activeLeader.id === "amenbo" && (cpu.shield >= 5 || hasAtkAfterSkill));
       if (shouldUseEarlyHp) {
         await useLeaderSkill("cpu");
         await waitStatusToast();
@@ -4179,6 +4206,7 @@ function openLeaderModal(who) {
     panel.classList.add("shake");
   }
   
+  let cutinTimer = null;
   async function showCutin(label, text, sub, imgPath = "", extraClass = "") {
     if (state.over) return;
     if (typeof online !== "undefined" && online.isHost()) {
@@ -4201,11 +4229,14 @@ function openLeaderModal(who) {
         art.style.display = "none";
       }
       el.style.display = "flex";
-      setTimeout(() => {
+      const isGuest = typeof online !== "undefined" && online.isGuest();
+      const duration = extraClass ? (isGuest ? 2000 : 2300) : (isGuest ? 1700 : 2000);
+      clearTimeout(cutinTimer);
+      cutinTimer = setTimeout(() => {
         el.style.display = "none";
         el.classList.remove("cutin-taiga-max", "cutin-horumon-oten");
         resolve();
-      }, extraClass ? 2300 : 2000);
+      }, duration);
     });
   }
 
@@ -4899,6 +4930,60 @@ function openAmenboTargetModal() {
     });
   }
 
+  //amenbo hero power: choose whether to inflict amenbo status on opponent
+  function openAmenboStatusChoiceModal() {
+    return new Promise(resolve => {
+      let modal = document.getElementById("uzucha-choice-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "uzucha-choice-modal";
+        modal.innerHTML = `
+          <div class="discard-pick-sheet uzucha-choice-sheet">
+            <div class="discard-pick-header">
+              <span>選択</span>
+            </div>
+            <div id="uzucha-choice-list" class="uzucha-choice-list"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+
+      const headerEl = modal.querySelector(".discard-pick-header span");
+      if (headerEl) headerEl.textContent = "でかいケツで解決！：あめんぼ化を付与する？";
+
+      modal.style.position = "fixed";
+      modal.style.inset = "0";
+      modal.style.zIndex = "9999";
+      modal.style.display = "flex";
+      modal.style.alignItems = "center";
+      modal.style.justifyContent = "center";
+      modal.style.background = "rgba(8, 12, 10, 0.82)";
+
+      const listEl = document.getElementById("uzucha-choice-list");
+      listEl.innerHTML = "";
+
+      const options = [
+        { val: true,  title: "① 相手を「あめんぼ化現象」にする", sub: "2ターン：相手の攻撃+2・被ダメ+2" },
+        { val: false, title: "② 付与しない", sub: "あめんぼ化現象を付与せず、シールド効果のみ発動" }
+      ];
+
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "uzucha-choice-btn";
+        btn.innerHTML = `
+          <div class="uzucha-choice-title">${opt.title}</div>
+          <div class="uzucha-choice-sub">${opt.sub}</div>
+        `;
+        btn.onclick = () => {
+          modal.style.display = "none";
+          resolve(opt.val);
+        };
+        listEl.appendChild(btn);
+      });
+    });
+  }
+
   //choose 1 card from top 5 of deck
 function openDeckScryModal(candidates) {
     return new Promise(resolve => {
@@ -5372,8 +5457,8 @@ function openDeckScryModal(candidates) {
     if (leader.id === "renzan") {
       return `💥 予想ダメージ：${applyHitMod(6)}`;
     }
-    if (leader.id === "amenbo" && actor.shield + 2 >= 5) {
-      const drop = actor.shield + 2;
+    if (leader.id === "amenbo" && actor.shield >= 5) {
+      const drop = actor.shield;
       return `💥 ケツドロップ予想ダメージ：${applyHitMod(drop)}（盾${drop}消費）`;
     }
     if (leader.id === "uzucha") {

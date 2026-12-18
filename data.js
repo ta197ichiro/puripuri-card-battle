@@ -97,7 +97,7 @@ const GAME_CONFIG = {
         badgeClass: "badge-hp",
         skillCost: 2,
         skillName: "でかいケツで解決！",
-        desc: "【毎ターン1回 / 2マナ】シールド+2＆相手を「あめんぼ化現象」にする。自分のシールドが5以上になったら全シールドを消費し、その数値ぶん相手にダメージ！",
+        desc: "【毎ターン1回 / 2マナ】相手を「あめんぼ化現象」にするか選べる。さらに使用時シールドが5以上なら全消費してその数値ぶんダメージ、5未満ならシールド+2。",
         startVoice:"sounds/koutyou.mp3",
         winVoice:"sounds/amenbo_win.mp3",
         heroPowerVoice:"sounds/dekaketu.mp3"

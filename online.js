@@ -539,6 +539,8 @@ const firebaseConfig = {
             );
           } else if (prompt.modalType === "rimuchi") {
             result = await openRimuchiChoiceModal(p.oppHandLen || 0);
+          } else if (prompt.modalType === "amenboStatusChoice") {
+            result = await openAmenboStatusChoiceModal();
           }
 
         await this.roomRef.child("guestResponse").set({
