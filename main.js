@@ -591,6 +591,7 @@ function getMaxHand(actor) {
   
     document.getElementById("select-screen").style.display = "none";
     document.getElementById("battle-screen").style.display = "flex";
+    fitBattleScreen();
     document.getElementById("log-box").innerHTML = "";
     document.getElementById("action-ticker").innerHTML = "";
     resetPlayedPiles();
@@ -638,6 +639,7 @@ function getMaxHand(actor) {
 
     document.getElementById("select-screen").style.display = "none";
     document.getElementById("battle-screen").style.display = "flex";
+    fitBattleScreen();
     document.getElementById("log-box").innerHTML = "";
     document.getElementById("action-ticker").innerHTML = "";
     resetPlayedPiles();
@@ -3470,8 +3472,6 @@ async function tryRuikaRevive(targetKey) {
         div.onclick = () => openCardModal(idx);
         handEl.appendChild(div);
       });
-  
-    fitBattleScreen();
   }
   
   function renderAvatar(el, leader) {
@@ -3718,6 +3718,7 @@ async function tryRuikaRevive(targetKey) {
   function recordPlayedCard(who, card) {
     if (!card) return;
     const pile = playedPileState[who];
+    if (!pile) return;
     if (pile.currentTurn !== state.turn) {
       if (pile.current.length > 0) {
         pile.prev = [...pile.current];
@@ -4124,9 +4125,9 @@ function openLeaderModal(who) {
       online.pushEvent("cardSplash", {
         who,
         card: {
-          name: card.name,
+          name: card.name || "",
           type: card.type || "action",
-          cost: card.cost,
+          cost: card.cost !== undefined ? card.cost : null,
           image: card.image || "",
           emoji: card.emoji || "🃏",
           short: card.short || card.desc || "",
@@ -5382,27 +5383,17 @@ function openDeckScryModal(candidates) {
     });
   }
 
-  //全カード・リーダー画像を裏で事前読み込み＆デコード（チラつき防止）
-  const preloadedImageCache = [];
+  //リーダー画像とカード裏面だけ軽く先読み（メモリ圧迫を防止）
   function preloadAllGameImages() {
-    const urls = new Set();
-    if (typeof CARD_TEMPLATES !== "undefined") {
-      CARD_TEMPLATES.forEach(c => { if (c.image) urls.add(c.image); });
-    }
+    const urls = new Set(["images/card-back.png"]);
     if (typeof LEADERS !== "undefined") {
       LEADERS.forEach(l => {
         if (l.image) urls.add(l.image);
-        if (l.kurotoImage) urls.add(l.kurotoImage);
       });
     }
-    urls.add("images/card-back.png");
-
     urls.forEach(src => {
       const img = new Image();
-      img.decoding = "sync";
       img.src = src;
-      if (img.decode) img.decode().catch(() => {});
-      preloadedImageCache.push(img); //GCでキャッシュが消えないよう保持
     });
   }
 

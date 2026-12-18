@@ -361,35 +361,37 @@ const firebaseConfig = {
       },
     
       //host pushes ui/audio events (cutin, se, log, turnBanner) to guest
-  pushEvent(type, payload = {}) {
-    if (!this.isHost() || !this.roomRef) return;
-    this.roomRef.child("events").push({
-      type,
-      payload,
-      ts: Date.now()
-    }).catch(console.error);
-  },
-
-  //host asks guest to answer a choice modal and awaits response
-  requestGuestChoice(modalType, payload = {}) {
-    if (!this.isHost() || !this.roomRef) return Promise.resolve(null);
-    const reqId = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-    const promptRef = this.roomRef.child("guestPrompt");
-    const responseRef = this.roomRef.child("guestResponse");
-
-    return new Promise(resolve => {
-      const onResp = snap => {
-        const val = snap.val();
-        if (!val || val.reqId !== reqId) return;
-        responseRef.off("value", onResp);
-        promptRef.remove().catch(() => {});
-        responseRef.remove().catch(() => {});
-        resolve(val.result);
-      };
-      responseRef.on("value", onResp);
-      promptRef.set({ reqId, modalType, payload }).catch(console.error);
-    });
-  },
+      pushEvent(type, payload = {}) {
+        if (!this.isHost() || !this.roomRef) return;
+        const safePayload = JSON.parse(JSON.stringify(payload || {}));
+        this.roomRef.child("events").push({
+          type,
+          payload: safePayload,
+          ts: Date.now()
+        }).catch(console.error);
+      },
+    
+      //host asks guest to answer a choice modal and awaits response
+      requestGuestChoice(modalType, payload = {}) {
+        if (!this.isHost() || !this.roomRef) return Promise.resolve(null);
+        const reqId = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const promptRef = this.roomRef.child("guestPrompt");
+        const responseRef = this.roomRef.child("guestResponse");
+        const safePayload = JSON.parse(JSON.stringify(payload || {}));
+    
+        return new Promise(resolve => {
+          const onResp = snap => {
+            const val = snap.val();
+            if (!val || val.reqId !== reqId) return;
+            responseRef.off("value", onResp);
+            promptRef.remove().catch(() => {});
+            responseRef.remove().catch(() => {});
+            resolve(val.result);
+          };
+          responseRef.on("value", onResp);
+          promptRef.set({ reqId, modalType, payload: safePayload }).catch(console.error);
+        });
+      },
 
       //start listeners once battle begins
       startBattleSync() {
@@ -402,15 +404,23 @@ const firebaseConfig = {
             if (!act || !act.type) return;
             await this.roomRef.child("guestAction").remove();
     
-            if (state.over || state.current !== "cpu") return;
-            if (act.type === "playCard" && typeof act.handIndex === "number") {
-              await playCard("cpu", act.handIndex);
+            if (state.over || state.current !== "cpu") {
               this.syncState();
-            } else if (act.type === "useSkill") {
-              await useLeaderSkill("cpu");
+              return;
+            }
+            try {
+              if (act.type === "playCard" && typeof act.handIndex === "number") {
+                await playCard("cpu", act.handIndex);
+              } else if (act.type === "useSkill") {
+                await useLeaderSkill("cpu");
+              } else if (act.type === "endTurn") {
+                endTurn();
+                return;
+              }
+            } catch (err) {
+              console.error("guestAction error:", err);
+            } finally {
               this.syncState();
-            } else if (act.type === "endTurn") {
-              endTurn();
             }
           });
         } else if (this.isGuest()) {
@@ -466,6 +476,9 @@ const firebaseConfig = {
           showCutin(p.label, p.text, p.sub, p.mediaPath || "", p.extraClass || "");
         } else if (ev.type === "turnBanner") {
           const guestWho = p.who === "player" ? "cpu" : "player";
+          if (typeof onTurnStartPlayedPile === "function") {
+            onTurnStartPlayedPile(guestWho);
+          }
           showTurnBanner(guestWho);
         }
       });
