@@ -133,7 +133,10 @@ const GAME_CONFIG = {
         badgeClass: "badge-pas",
         skillCost: 0,
         skillName: "飽き性で横転",
-        desc: "【常時】最大マナは最初から8。ただし3・6・9…ターン目は飽きて行動不能になる代わりに2枚ドローする（既存トラップは有効）。"
+        desc: "【常時】最大マナは最初から8。ただし3・6・9…ターン目は飽きて行動不能になる代わりに2枚ドローする（既存トラップは有効）。",
+        startVoice:"sounds/konnitiha.m4a",
+        winVoice:"sounds/horu_win.m4a",
+        passiveVoice:"sounds/outen.m4a"
       },
       {
         id: "uzucha",
@@ -148,7 +151,10 @@ const GAME_CONFIG = {
         badgeClass: "badge-hp",
         skillCost: 2,
         skillName: "APEX最強",
-        desc: "【毎ターン1回 / 2マナ】相手に3択を迫る：①相手が4ダメ ②相手がランダム2枚捨て ③自分にシールド+4。"
+        desc: "【毎ターン1回 / 2マナ】相手に3択を迫る：①相手が4ダメ ②相手がランダム2枚捨て ③自分にシールド+4。",
+        startVoice:"sounds/data.m4a",
+        winVoice:"sounds/udu_win.m4a",
+        heroPowerVoice:"sounds/low.m4a"
       },
       {
         id: "renzan",
@@ -233,7 +239,8 @@ const GAME_CONFIG = {
       id: "act_uzukun", name: "うづくんだよー", type: "action", cost: 1, count: 2, emoji: "🐢", image: "images/udu.jpg",
       short: "盾+2＆HP+2", desc: "自分にシールド+2、HPを2回復する。",
       flavor: "メロいお兄さん(by連山)の癒やしステータス。",
-      effect: { shield: 2, heal: 2 }
+      effect: { shield: 2, heal: 2 },
+      voice:"sounds/data.m4a"
     },
     {
       id: "act_kyabakyaba", name: "ｷｬﾊﾞｷｬﾊﾞ", type: "action", cost: 2, count: 2, emoji: "✨", image: "images/ｷｬﾊﾞｷｬﾊﾞ.jpg",
@@ -254,7 +261,7 @@ const GAME_CONFIG = {
       short: "このターン攻撃+1＆1ドロー", desc: "このターン、自分の攻撃カードのダメージをすべて+1し、カードを1枚引く。",
       flavor: "るいホルお得意のスプラコール",
       effect: { turnAttackBonus: 1, draw: 1 },
-      voice:"sounds/ikeike.m4a",
+      voice:["sounds/ikeike.m4a","sounds/ikeike_horu.m4a"]
     },
     {
       id: "act_generic", name: "ジェネリック〇〇", type: "action", cost: 1, count: 2, emoji: "🧪", image: "images/jene.jpg",
@@ -488,7 +495,8 @@ const GAME_CONFIG = {
       id: "act_diva", name: "歌姫", type: "action", cost: 5, count: 1, emoji: "🎵", image: "images/歌姫.jpg",
       short: "状態異常全解除＆HP+5＆盾+4＆ドロー", desc: "自分の状態異常をすべて解除し、HP+5＆シールド+4。さらにこのターン使ったカード枚数ぶんドロー（最大3枚）。",
       flavor: "うますぎてびっくりする鯖No.1の歌唱力。",
-      effect: { cureAllStatus: true, heal: 5, shield: 4, drawPerCardPlayedMax: 3 }
+      effect: { cureAllStatus: true, heal: 5, shield: 4, drawPerCardPlayedMax: 3 },
+      voice:"sounds/horu_win.m4a"
     },
     {
       id: "act_imaginary_ruika", name: "イマジナリーるいか", type: "action", cost: 5, count: 1, emoji: "⚡", image: "images/imaginary.jpg",
@@ -609,7 +617,8 @@ const GAME_CONFIG = {
       id: "trap_babubabu", name: "「りむちばぶばぶだねー」", type: "trap", cost: 2, count: 1, emoji: "👶", image: "images/rimutibabu.jpg",
       trigger: "onShield", short: "盾獲得反応：破壊＆3ダメ",
       desc: "【トラップ】相手がシールドを獲得した時、そのシールドを破壊し3ダメージ。",
-      flavor: "授乳室事件から生まれたホルモンの名言。"
+      flavor: "授乳室事件から生まれたホルモンの名言。",
+      voice:"sounds/babubabu.m4a"
     },
     {
       id: "trap_btype", name: "「俺B型の人と仲良くできないんだよね」", type: "trap", cost: 2, count: 1, emoji: "🩸", image: "images/bgata.jpg",
@@ -716,7 +725,7 @@ const GAME_CONFIG = {
         desc: "山札の上から5枚を見て、好きなカードを1枚手札に加える。残りは山札に戻してシャッフルする。",
         flavor: "欲しいカードは自力で引き寄せる。",
         effect: { scryDeckTop5Pick1: true },
-        voice:"",
+        voice:"sounds/desukore.m4a",
       },
       {
         id: "action_status_mirror",
