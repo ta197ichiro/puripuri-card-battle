@@ -63,26 +63,31 @@ const sound = {
       this.unlocked = true;
       this.init();
 
-      //ボイス用のAudio要素を3つ作って無音再生で解錠しておく
+      //ボイス用のAudio要素を8つ作って極小無音WAVでSafariの自動再生ブロックを確実に解錠
+      const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
       if (this.voicePool.length === 0) {
-        for (let i = 0; i < 3; i++) {
-          this.voicePool.push(new Audio());
+        for (let i = 0; i < 8; i++) {
+          this.voicePool.push(new Audio(silentWav));
         }
       }
 
       const silentTargets = [...Object.values(this.seCache), ...this.voicePool];
       silentTargets.forEach(a => {
-        const prevVol = a.volume;
-        a.volume = 0;
+        const initialSrc = a.src;
+        a.muted = true;
         const p = a.play();
         if (p && typeof p.then === "function") {
           p.then(() => {
-            a.pause();
-            a.currentTime = 0;
-            a.volume = prevVol;
+            if (a.src === initialSrc) {
+              a.pause();
+              a.currentTime = 0;
+              a.muted = false;
+            }
           }).catch(() => {
-            a.volume = prevVol;
+            a.muted = false;
           });
+        } else {
+          a.muted = false;
         }
       });
     },
@@ -131,13 +136,14 @@ const sound = {
       }
     },
   
-    playSe(typeOrPath, onEnded = null) {
+    playSe(typeOrPath, onEnded = null, syncOnline = true) {
       if (this.muted || !typeOrPath) return;
-      if (typeof online !== "undefined" && online.isHost() && typeOrPath !== "button") {
+      if (syncOnline && typeof online !== "undefined" && online.isHost() && typeOrPath !== "button") {
         online.pushEvent("se", { key: typeOrPath });
       }
       const cached = this.seCache[typeOrPath];
       const audio = cached || new Audio(this.fileMap[typeOrPath] || typeOrPath);
+      audio.muted = false;
       audio.volume = 0.3;
       audio.currentTime = 0;
       if (onEnded) {
@@ -174,10 +180,14 @@ const sound = {
           if (!path) return;
   
           const playOne = () => {
-            const audio = this.voicePool.length > 0
-              ? this.voicePool[(this.voicePoolIdx++) % this.voicePool.length]
-              : new Audio();
+            let audio = this.voicePool.find(a => a.paused || a.ended);
+            if (!audio) {
+              audio = this.voicePool.length > 0
+                ? this.voicePool[(this.voicePoolIdx++) % this.voicePool.length]
+                : new Audio();
+            }
             audio.pause();
+            audio.muted = false;
             audio.src = path;
             audio.volume = Math.max(0, Math.min(1, vol));
             audio.currentTime = 0;
@@ -568,7 +578,7 @@ function getMaxHand(actor) {
     return actor?.leader?.maxHand ?? GAME_CONFIG.maxHand;
   }
 
-  function drawCards(who, count, silent = false) {
+  function drawCards(who, count, silent = false, withLog = true) {
   const actor = state[who];
   let drawn = 0;
   for (let drawStep = 0; drawStep < count; drawStep++) {
@@ -594,6 +604,9 @@ function getMaxHand(actor) {
 
   if (drawn > 0 && !state.over) {
     if (!silent) sound.playSe("draw");
+    if (!silent && withLog) {
+      addLog(`${who === "player" ? "あなた" : "CPU"}はカードを ${drawn} 枚ドロー！（手札: ${actor.hand.length}枚）`, who);
+    }
     if (who === "cpu") {
       cpuJustDrew = true;
       clearTimeout(cpuDrawTimer);
@@ -762,7 +775,10 @@ function getMaxHand(actor) {
 let statusToastTimer = null;
 let statusToastUntil = 0;
 
-function showStatusToast(title, sub, themeClass) {
+function showStatusToast(title, sub, themeClass, syncOnline = true) {
+  if (syncOnline && typeof online !== "undefined" && online.isHost()) {
+    online.pushEvent("statusToast", { title, sub, themeClass });
+  }
   let toastEl = document.getElementById("status-effect-toast");
   if (!toastEl) {
     toastEl = document.createElement("div");
@@ -795,7 +811,10 @@ async function waitStatusToast() {
   }
 }
 
-function pulseStatusPanel(targetKey, pulseClass) {
+function pulseStatusPanel(targetKey, pulseClass, syncOnline = true) {
+  if (syncOnline && typeof online !== "undefined" && online.isHost()) {
+    online.pushEvent("pulsePanel", { targetKey, pulseClass });
+  }
   const panelEl = document.getElementById(`${targetKey}-panel`);
   if (!panelEl) return;
   panelEl.classList.remove("status-pulse-yamiki", "status-pulse-amenbo", "status-pulse-hangover", "drunk-wobble");
@@ -3456,10 +3475,9 @@ async function tryRuikaRevive(targetKey) {
     renderPlayedPile("cpu");
     renderPlayedPile("player");
   
-    //render player hand
+    //render player hand（DOMを再利用してSafariの白チラつきを防止）
     const handEl = document.getElementById("player-hand") || document.querySelector(".hand-area");
     if (!handEl) return;
-    handEl.innerHTML = "";
     const totalCards = player.hand.length;
     const mid = (totalCards - 1) / 2;
     const typeLabelMap = {
@@ -3467,54 +3485,79 @@ async function tryRuikaRevive(targetKey) {
       trap: "トラップ",
       field: "フィールド"
     };
-  
+
+    const existingMap = new Map();
+    Array.from(handEl.children).forEach(el => {
+      if (el.dataset.uid) existingMap.set(el.dataset.uid, el);
+    });
+
+    const nextUids = new Set(player.hand.map(c => String(c.uid)));
+    existingMap.forEach((el, uid) => {
+      if (!nextUids.has(uid)) el.remove();
+    });
+
     player.hand.forEach((card, idx) => {
-        const cost = getCardCost("player", card);
-        const playable = canPlayerPlayCard(card, cost);
-        const isHangoverFailed = isFailedByHangover(player, card);
-        const drawnOrder = recentPlayerDrawn.get(card.uid);
-        const isJustDrawn = drawnOrder !== undefined;
-  
-        const div = document.createElement("div");
-        div.className = `card card-v3 type-${card.type}${playable ? " playable" : " disabled"}${isHangoverFailed ? " hangover-failed" : ""}${isJustDrawn ? " just-drawn" : ""}`;
-  
-        const angle = totalCards > 1 ? (idx - mid) * 3.2 : 0;
-        const offsetY = Math.abs(idx - mid) * 3.5;
-        div.style.setProperty("--fan-angle", `${angle}deg`);
-        div.style.setProperty("--fan-y", `${offsetY}px`);
-        if (isJustDrawn) {
-            div.style.animationDelay = `${drawnOrder * 80}ms`;
-            div.addEventListener("animationend", () => {
-              div.classList.remove("just-drawn");
-            }, { once: true });
-          }
-    
-          const thumbHtml = card.image
-          ? `<img src="${card.image}" alt="${card.name}" decoding="sync" />`
+      const uidStr = String(card.uid);
+      const cost = getCardCost("player", card);
+      const playable = canPlayerPlayCard(card, cost);
+      const isHangoverFailed = isFailedByHangover(player, card);
+      const drawnOrder = recentPlayerDrawn.get(card.uid);
+      const isJustDrawn = drawnOrder !== undefined;
+
+      let div = existingMap.get(uidStr);
+      if (!div) {
+        div = document.createElement("div");
+        div.dataset.uid = uidStr;
+        const thumbHtml = card.image
+          ? `<img src="${card.image}" alt="${card.name}" />`
           : (card.emoji || "🃏");
-    
-        const failStampHtml = isHangoverFailed
-          ? `<div class="hangover-fail-stamp">🍺 失敗</div>`
-          : "";
-    
-          const costStateCls = cost < card.cost ? " is-discounted" : cost > card.cost ? " is-increased" : "";
-          div.innerHTML = `
-            <div class="card-v3-head">
-              <div class="card-cost${costStateCls}">${cost}</div>
-              <div class="card-v3-type">${typeLabelMap[card.type] || ""}</div>
-            </div>
+        div.innerHTML = `
+          <div class="card-v3-head">
+            <div class="card-cost"></div>
+            <div class="card-v3-type">${typeLabelMap[card.type] || ""}</div>
+          </div>
           <div class="card-thumb">${thumbHtml}</div>
           <div class="card-name">${card.name}</div>
           <div class="card-short">${card.short}</div>
-          ${failStampHtml}
+          <div class="hangover-fail-stamp" style="display:none;">🍺 失敗</div>
         `;
-        div.onclick = () => openCardModal(idx);
-        handEl.appendChild(div);
-      });
+      }
+
+      div.className = `card card-v3 type-${card.type}${playable ? " playable" : " disabled"}${isHangoverFailed ? " hangover-failed" : ""}${isJustDrawn ? " just-drawn" : ""}`;
+
+      const angle = totalCards > 1 ? (idx - mid) * 3.2 : 0;
+      const offsetY = Math.abs(idx - mid) * 3.5;
+      div.style.setProperty("--fan-angle", `${angle}deg`);
+      div.style.setProperty("--fan-y", `${offsetY}px`);
+
+      if (isJustDrawn) {
+        div.style.animationDelay = `${drawnOrder * 80}ms`;
+        div.addEventListener("animationend", () => {
+          div.classList.remove("just-drawn");
+        }, { once: true });
+      }
+
+      const costEl = div.querySelector(".card-cost");
+      if (costEl) {
+        costEl.textContent = cost;
+        costEl.classList.toggle("is-discounted", cost < card.cost);
+        costEl.classList.toggle("is-increased", cost > card.cost);
+      }
+      const failStamp = div.querySelector(".hangover-fail-stamp");
+      if (failStamp) {
+        failStamp.style.display = isHangoverFailed ? "" : "none";
+      }
+
+      div.onclick = () => openCardModal(idx);
+      handEl.appendChild(div);
+    });
   }
   
   function renderAvatar(el, leader) {
     if (!el || !leader) return;
+    const key = leader.image || leader.emoji || leader.name;
+    if (el.dataset.renderedAvatar === key) return;
+    el.dataset.renderedAvatar = key;
     if (leader.image) {
       const fallback = leader.emoji || leader.name.slice(0, 1);
       el.innerHTML = `<img src="${leader.image}" alt="${leader.name}" onerror="this.parentElement.textContent='${fallback}'" />`;
@@ -3777,6 +3820,10 @@ async function tryRuikaRevive(targetKey) {
     if (!zoneEl) return;
   
     const pile = playedPileState[who];
+    const activeCount = pile.current.length > 0 ? pile.current.length : pile.prev.length;
+    const pileSig = `${pile.all.length}:${activeCount}`;
+    if (zoneEl.dataset.pileSig === pileSig) return;
+    zoneEl.dataset.pileSig = pileSig;
     zoneEl.innerHTML = "";
   
     if (pile.all.length === 0) {
@@ -3816,7 +3863,7 @@ async function tryRuikaRevive(targetKey) {
       cardEl.style.zIndex = String(idx + 1);
   
       const artHtml = card.image
-        ? `<img src="${card.image}" alt="${card.name}" decoding="sync" />`
+        ? `<img src="${card.image}" alt="${card.name}" />`
         : (card.emoji || "🃏");
   
       cardEl.innerHTML = `
@@ -3827,7 +3874,6 @@ async function tryRuikaRevive(targetKey) {
       stack.appendChild(cardEl);
     });
   
-    const activeCount = pile.current.length > 0 ? pile.current.length : pile.prev.length;
     const badge = document.createElement("div");
     badge.className = "pile-count-badge";
     badge.textContent = `${activeCount}`;
@@ -3971,7 +4017,7 @@ async function tryRuikaRevive(targetKey) {
         el.style.display = "flex";
         sound.playSe("battle_start", () => {
           sound.startBgm();
-        });
+        }, false);
         if (playerLeader?.startVoice) {
           setTimeout(() => {
             sound.playVoice(playerLeader.startVoice, "start", playerLeader.startVoiceVolume, false);
@@ -4106,7 +4152,10 @@ function openLeaderModal(who) {
     ticker.scrollTop = ticker.scrollHeight;
   }
   
-  function spawnPopup(targetKey, text, type) {
+  function spawnPopup(targetKey, text, type, syncOnline = true) {
+    if (syncOnline && typeof online !== "undefined" && online.isHost()) {
+      online.pushEvent("popup", { targetKey, text, type });
+    }
     const anchor = document.getElementById(`${targetKey}-popup-anchor`);
     const popupDiv = document.createElement("div");
     popupDiv.className = `float-popup popup-${type}`;
@@ -4120,7 +4169,10 @@ function openLeaderModal(who) {
     setTimeout(() => popupDiv.remove(), 900);
   }
   
-  function shakePanel(targetKey) {
+  function shakePanel(targetKey, syncOnline = true) {
+    if (syncOnline && typeof online !== "undefined" && online.isHost()) {
+      online.pushEvent("shake", { targetKey });
+    }
     const panel = document.getElementById(`${targetKey}-panel`);
     panel.classList.remove("shake");
     void panel.offsetWidth;
@@ -5422,7 +5474,7 @@ function openDeckScryModal(candidates) {
     });
   }
 
-  //リーダー画像とカード裏面だけ軽く先読み（メモリ圧迫を防止）
+  //400px軽量化済み画像をブラウザキャッシュへ少しずつ先読み（配列保持しないので省メモリ）
   function preloadAllGameImages() {
     const urls = new Set(["images/card-back.png"]);
     if (typeof LEADERS !== "undefined") {
@@ -5430,10 +5482,24 @@ function openDeckScryModal(candidates) {
         if (l.image) urls.add(l.image);
       });
     }
-    urls.forEach(src => {
-      const img = new Image();
-      img.src = src;
-    });
+    if (typeof CARD_TEMPLATES !== "undefined") {
+      CARD_TEMPLATES.forEach(c => {
+        if (c.image) urls.add(c.image);
+      });
+    }
+    const list = Array.from(urls);
+    let idx = 0;
+    const loadNextBatch = () => {
+      const end = Math.min(idx + 6, list.length);
+      for (; idx < end; idx++) {
+        const img = new Image();
+        img.src = list[idx];
+      }
+      if (idx < list.length) {
+        setTimeout(loadNextBatch, 120);
+      }
+    };
+    loadNextBatch();
   }
 
   document.addEventListener("DOMContentLoaded", () => {

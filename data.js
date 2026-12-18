@@ -79,10 +79,10 @@ const GAME_CONFIG = {
         passiveVoiceMax:"sounds/zaisan2.m4a",
         startVoice:"sounds/taiga_taisenn.m4a",
         winVoice:"sounds/taigawin.m4a",
-        startVoiceVolume:0.5,
-        winVoiceVolume:0.5,
-        passiveVoiceVolume:0.5,
-        passiveVoiceMaxVolume:0.5
+        startVoiceVolume:0.8,
+        winVoiceVolume:0.8,
+        passiveVoiceVolume:0.8,
+        passiveVoiceMaxVolume:0.8
 
       },
       {
@@ -262,7 +262,7 @@ const GAME_CONFIG = {
       flavor: "だいたい同じ成分なので実質本人。",
       effect: { copyLastAction: true, copyMaxCost: 2 },
       voice:"sounds/ruika_makasete.m4a",
-      voiceVolume:0.6
+      voiceVolume:0.8
     },
     {
       id: "act_arigatou", name: "まずはありがとう", type: "action", cost: 1, count: 2, emoji: "🙏", image: "images/arigato.jpg",
@@ -270,7 +270,7 @@ const GAME_CONFIG = {
       flavor: "感謝を忘れないのがコンボの基本。",
       effect: { heal: 2, comboManaBonus: { minPlayedBefore: 2, amount: 2 } },
       voice:"sounds/arigato.m4a",
-      voiceVolume: 0.4
+      voiceVolume: 0.8
     },
     {
         id: "act_joudan", name: "冗談ですやん", type: "action", cost: 2, count: 2, emoji: "😅", image: "images/jodan.jpg",
@@ -278,7 +278,7 @@ const GAME_CONFIG = {
         flavor: "本気にしないでくださいよ、冗談ですやん。",
         effect: { destroyOppTrapAndDraw: true },
         voice:"sounds/jodan.mp3",
-        voiceVolume: 0.2
+        voiceVolume: 0.6
       },
       {
         id: "act_unnamed_mulligan", name: "ちょっと本気出すわ", type: "action", cost: 2, count: 2, emoji: "🔄", image: "images/ちょっと本気出すわ.jpg",
@@ -295,7 +295,7 @@ const GAME_CONFIG = {
       flavor: "炭酸を飲めば酔いも覚める",
       effect: { cureHangoverOrHeal: 4 },
       voice:"sounds/tansan.m4a",
-      voiceVolume: 0.4
+      voiceVolume: 0.8
     },
     {
         id: "act_dekaketsu_car", name: "けつがデカすぎて車に乗れない", type: "action", cost: 2, count: 2, emoji: "🚗", image: "images/ketudeka.jpg",
@@ -331,7 +331,7 @@ const GAME_CONFIG = {
         flavor: "ホテルまで送って一切手を出さなかった伝説。",
         effect: { shield: 3, oppNextTurnDamageMinus: 1 },
         voice:"sounds/otoko.mp3",
-        voiceVolume: 0.2
+        voiceVolume: 0.6
       },
       {
         id: "act_x_flame", name: "Xの大炎上", type: "action", cost: 2, count: 2, emoji: "🔥", image: "images/Xの大炎上.jpg",
@@ -376,7 +376,7 @@ const GAME_CONFIG = {
       flavor: "熱く語って非難した直後、自分が非難されるパリブ。",
       effect: { damagePerCardPlayed: 2 },
       voice:"sounds/otoko.mp3",
-      voiceVolume: 0.2
+      voiceVolume: 0.6
     },
     {
       id: "act_sora_truth", name: "儚い正論", type: "action", cost: 3, count: 2, emoji: "🪶", image: "images/儚い正論.jpg",
@@ -398,7 +398,7 @@ const GAME_CONFIG = {
       flavor: "ちゃちゃ・ファミ・ましゃの3人組（ホルモンは拒否）。",
       effect: { shuffleOwnHandToDeck: true },
       voice:"sounds/OBK.mp3",
-      voiceVolume:3.0
+      voiceVolume:6.0
     },
     {
       id: "act_hocho", name: "包丁刺し女", type: "action", cost: 3, count: 2, emoji: "🩹", image: "images/hocho.jpg",
@@ -413,11 +413,11 @@ const GAME_CONFIG = {
       flavor: "カラオケでマストの替え歌MOROHA。",
       effect: { damage: 4, comebackDamage: 8 },
       voice:"sounds/kakumei.m4a",
-      voiceVolume: 0.3
+      voiceVolume: 0.8
     },
     {
       id: "act_soran", name: "キャバナのソーラン節", type: "action", cost: 2, count: 2, emoji: "🌊", image: "images/soran.jpg",
-      short: "1ダメ×2〜4回", desc: "相手に2ダメージを2〜4回ランダムに与える。",
+      short: "1ダメ×2〜4回", desc: "相手に1ダメージを2〜4回ランダムに与える。",
       flavor: "急に踊り出す異常行動。",
       effect: { randomMultiDamage: { minHits: 2, maxHits: 4, amount: 1 } },
       voice:"sounds/soran.m4a",
@@ -428,7 +428,7 @@ const GAME_CONFIG = {
         flavor: "ジョイポリスのホスト面談で授かったたいがの二つ名。",
         effect: { pierceDamage: 4 },
         voice:"sounds/dia.m4a",
-        voiceVolume: 0.4
+        voiceVolume: 0.8
       },
       {
         id: "act_jubutsu", name: "特級呪物", type: "action", cost: 3, count: 2, emoji: "💇", image: "images/特級呪物.jpg",
@@ -443,7 +443,7 @@ const GAME_CONFIG = {
       flavor: "テンションが上がりすぎて飲みすぎた記念すべき夜。",
       effect: { damage: 2, inflictOppStatus: "hangover" },
       voice:"sounds/osaka.m4a",
-      voiceVolume: 0.4
+      voiceVolume: 0.8
     },
     {
       id: "act_kazuya", name: "最強の利敵行為", type: "action", cost: 3, count: 2, emoji: "🎮", image: "images/最強の利敵行為.jpg",
@@ -496,7 +496,7 @@ const GAME_CONFIG = {
       flavor: "脳内に住み着いた共感モンスターが背中を押す。",
       effect: { heal: 6, doubleDamageThisTurn: true },
       voice:"sounds/imaginary.m4a",
-      voiceVolume: 0.4
+      voiceVolume: 0.8
     },
     {
       id: "act_hitori_de_yokunai", name: "もうあの人1人でよくないですか？", type: "action", cost: 4, count: 1, emoji: "💥", image: "images/anohito.jpg",
@@ -529,7 +529,7 @@ const GAME_CONFIG = {
       desc: "【トラップ】相手がドロー効果を持つアクションカードでドローした時、同じ数だけ自分もドローし、相手の次ターンマナを-1する。",
       flavor: "たいがが生み出した名言の一つ。",
       voice:"sounds/nani.m4a",
-      voiceVolume: 0.4
+      voiceVolume: 0.8
     },
     {
       id: "trap_keiken", name: "「これも経験じゃない？」", type: "trap", cost: 1, count: 1, emoji: "🌱", image: "images/keikenn.jpg",
@@ -572,7 +572,7 @@ const GAME_CONFIG = {
       desc: "【トラップ】相手がフィールドを出した時、即座に破壊し相手に2ダメージ。",
       flavor: "全てのオチに使われる一言。",
       voice:"sounds/masuo.m4a",
-      voiceVolume: 0.4
+      voiceVolume: 0.8
     },
     {
       id: "trap_doshitan", name: "どしたん話聞こか", type: "trap", cost: 1, count: 1, emoji: "💬", image: "images/dosi.jpg",
@@ -580,7 +580,7 @@ const GAME_CONFIG = {
       desc: "【トラップ】相手が回復または状態異常付与カードを使った時、自分の状態異常をすべて解除し、1枚ドロー＆次ターンマナ+1。",
       flavor: "絶妙なタイミングで距離を詰めてくる魔法の言葉。",
       voice:"sounds/hanasi.mp3",
-      voiceVolume: 0.2
+      voiceVolume: 0.6
     },
 
     //trap cards (cost 2)
@@ -650,7 +650,7 @@ const GAME_CONFIG = {
     //field cards (cost 1)
     {
       id: "fld_aomori", name: "青森県", type: "field", cost: 1, count: 1, emoji: "🍎", image: "images/青森県.jpg",
-      short: "お互い回復無/展開時1ドロー効", desc: "【フィールド】展開時1枚ドロー。場にある間、お互いの回復効果が無効になる。",
+      short: "お互い回復無効/展開時1ドロー", desc: "【フィールド】展開時1枚ドロー。場にある間、お互いの回復効果が無効になる。",
       flavor: "人が住んでいないと噂されるキャバナの地元。",
       fieldEffect: "noHeal"
     },

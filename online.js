@@ -275,6 +275,11 @@ const firebaseConfig = {
           nextCardCostMinus: p.nextCardCostMinus || 0,
           damageDealtMinusThisTurn: p.damageDealtMinusThisTurn || 0,
           turnCostPlus: p.turnCostPlus || 0,
+          cardsPlayedThisTurn: p.cardsPlayedThisTurn || 0,
+          doubleDamageThisTurn: Boolean(p.doubleDamageThisTurn),
+          doubleNextLowCost: Boolean(p.doubleNextLowCost),
+          firstActionDoubledThisTurn: Boolean(p.firstActionDoubledThisTurn),
+          taigaFirstAttackUsedThisTurn: Boolean(p.taigaFirstAttackUsedThisTurn),
           statuses: {
             yamiki: Boolean(p.statuses?.yamiki),
             amenbo: p.statuses?.amenbo || 0,
@@ -313,6 +318,11 @@ const firebaseConfig = {
           nextCardCostMinus: raw.nextCardCostMinus || 0,
           damageDealtMinusThisTurn: raw.damageDealtMinusThisTurn || 0,
           turnCostPlus: raw.turnCostPlus || 0,
+          cardsPlayedThisTurn: raw.cardsPlayedThisTurn || 0,
+          doubleDamageThisTurn: Boolean(raw.doubleDamageThisTurn),
+          doubleNextLowCost: Boolean(raw.doubleNextLowCost),
+          firstActionDoubledThisTurn: Boolean(raw.firstActionDoubledThisTurn),
+          taigaFirstAttackUsedThisTurn: Boolean(raw.taigaFirstAttackUsedThisTurn),
           statuses: {
             yamiki: Boolean(raw.statuses?.yamiki),
             amenbo: raw.statuses?.amenbo || 0,
@@ -480,6 +490,21 @@ const firebaseConfig = {
             onTurnStartPlayedPile(guestWho);
           }
           showTurnBanner(guestWho);
+        } else if (ev.type === "popup") {
+          const guestTarget = p.targetKey === "player" ? "cpu" : "player";
+          spawnPopup(guestTarget, p.text, p.type, false);
+        } else if (ev.type === "shake") {
+          const guestTarget = p.targetKey === "player" ? "cpu" : "player";
+          shakePanel(guestTarget, false);
+        } else if (ev.type === "statusToast") {
+          const mirroredSub = (p.sub || "")
+            .replace(/あなた/g, "__HOST__")
+            .replace(/CPU/g, "あなた")
+            .replace(/__HOST__/g, "相手");
+          showStatusToast(p.title, mirroredSub, p.themeClass, false);
+        } else if (ev.type === "pulsePanel") {
+          const guestTarget = p.targetKey === "player" ? "cpu" : "player";
+          pulseStatusPanel(guestTarget, p.pulseClass, false);
         }
       });
 
