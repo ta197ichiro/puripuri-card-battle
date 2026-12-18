@@ -7,6 +7,9 @@ const sound = {
     seCache: {},
     lastPlayedAt: {},
     currentVoice: null,
+    unlocked: false,
+    voicePool: [],
+    voicePoolIdx: 0,
     actionVoiceVolume: 0.7, // アクションカード使用ボイスの基準音量（0.0〜1.0）
     trapVoiceVolume: 0.8,   // トラップ発動ボイスの基準音量（0.0〜1.0）
     winVoiceVolume: 0.85,   // 勝利時ボイスの基準音量（0.0〜1.0）
@@ -50,6 +53,36 @@ const sound = {
           audioItem.preload = "auto";
           this.seCache[key] = audioItem;
           this.lastPlayedAt[key] = 0;
+        }
+      });
+    },
+
+    //スマホの自動再生ブロックを解除（最初のタップ時に1回だけ実行）
+    unlock() {
+      if (this.unlocked) return;
+      this.unlocked = true;
+      this.init();
+
+      //ボイス用のAudio要素を3つ作って無音再生で解錠しておく
+      if (this.voicePool.length === 0) {
+        for (let i = 0; i < 3; i++) {
+          this.voicePool.push(new Audio());
+        }
+      }
+
+      const silentTargets = [...Object.values(this.seCache), ...this.voicePool];
+      silentTargets.forEach(a => {
+        const prevVol = a.volume;
+        a.volume = 0;
+        const p = a.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            a.pause();
+            a.currentTime = 0;
+            a.volume = prevVol;
+          }).catch(() => {
+            a.volume = prevVol;
+          });
         }
       });
     },
@@ -141,11 +174,13 @@ const sound = {
           if (!path) return;
   
           const playOne = () => {
-            const audio = new Audio(path);
+            const audio = this.voicePool.length > 0
+              ? this.voicePool[(this.voicePoolIdx++) % this.voicePool.length]
+              : new Audio();
+            audio.pause();
+            audio.src = path;
             audio.volume = Math.max(0, Math.min(1, vol));
-            audio.addEventListener("ended", () => {
-              audio.src = "";
-            }, { once: true });
+            audio.currentTime = 0;
             audio.play().catch(() => {});
           };
   
@@ -5402,6 +5437,7 @@ function openDeckScryModal(candidates) {
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("pointerdown", () => sound.unlock(), { once: true });
     initEvents();
     if (typeof initSelectScreen === "function") {
       initSelectScreen();
