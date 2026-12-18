@@ -20,10 +20,10 @@ const GAME_CONFIG = {
         skillCost: 0,
         skillName: "みんなが幸せなら俺は嬉しいよ",
         desc: "【常時】HP30。ダメージを受けるたびシールド+1（1ターン最大2回）。シールドが1以上の状態でターン開始時、1枚ドロー。",
-        traitVoice: "sounds/俺もう死のうかな.mov",
-        startVoice:"sounds/aoya_taisenn.mov",
-        winVoice:"sounds/aoya_tai.mov",
-        passiveVoice:"sounds/transu.mov"
+        traitVoice: "sounds/俺もう死のうかな.mp3",
+        startVoice:"sounds/aoya_taisenn.mp3",
+        winVoice:"sounds/aoya_tai.mp3",
+        passiveVoice:"sounds/transu.mp3"
       },
       {
         id: "fire",
@@ -57,9 +57,9 @@ const GAME_CONFIG = {
         maxUses: 1,
         skillName: "どぱーーーー",
         desc: "【4ターンに1回 / 0マナ】3枚ドロー＆マナ+3。さらにこのターン中、自分が使う全カードのコストを-1（下限1）。",
-        startVoice:"sounds/chacha_taisenn.mov",
-        winVoice:"sounds/dopa.mov",
-        ultimateVoice:"sounds/dopaa.mov.mov"
+        startVoice:"sounds/chacha_taisenn.mp3",
+        winVoice:"sounds/dopa.mp3",
+        ultimateVoice:"sounds/dopaa.mp3"
 
       },
     {
@@ -98,9 +98,9 @@ const GAME_CONFIG = {
         skillCost: 2,
         skillName: "でかいケツで解決！",
         desc: "【毎ターン1回 / 2マナ】シールド+2＆相手を「あめんぼ化現象」にする。自分のシールドが5以上になったら全シールドを消費し、その数値ぶん相手にダメージ！",
-        startVoice:"sounds/koutyou.mov",
-        winVoice:"sounds/amenbo_win.mov",
-        heroPowerVoice:"sounds/dekaketu.mov"
+        startVoice:"sounds/koutyou.mp3",
+        winVoice:"sounds/amenbo_win.mp3",
+        heroPowerVoice:"sounds/dekaketu.mp3"
       },
       {
         id: "kyabana",
@@ -164,9 +164,9 @@ const GAME_CONFIG = {
         maxUses: 1,
         skillName: "人生",
         desc: "【4ターンに1回 / 0マナ】相手に6ダメージを与え、2枚ドロー＆マナを全回復する。ただし次の自分のターン開始時に「二日酔い」になる。",
-        startVoice:"sounds/madajinnsei.mov",
-        winVoice:"sounds/jinseijanai.mov",
-        ultimateVoice:"sounds/jinseijanai.mov"
+        startVoice:"sounds/madajinnsei.mp3",
+        winVoice:"sounds/jinseijanai.mp3",
+        ultimateVoice:"sounds/jinseijanai.mp3"
       },
     {
         id: "ruika",
@@ -213,14 +213,14 @@ const GAME_CONFIG = {
       short: "3ダメージ", desc: "相手に3ダメージを与える。",
       flavor: "ちゃちゃがいつも振り回している。",
       effect: { damage: 3 },
-      voice:"sounds/dopa.mov"
+      voice:"sounds/dopa.mp3"
     },
     {
       id: "act_ramen_holic", name: "ラーメン屋ホリック", type: "action", cost: 1, count: 2, emoji: "🍜", image: "images/ラーメン屋ホリック.jpg",
       short: "次ターンマナ+2", desc: "次の自分のターン開始時、マナが+2される。",
       flavor: "バイトし続けた連山の給料",
       effect: { nextTurnMana: 2 },
-      voice:"sounds/ramen.mov"
+      voice:"sounds/ramen.mp3"
     },
     {
       id: "act_atm", name: "みんなのATM", type: "action", cost: 1, count: 2, emoji: "🏧", image: "images/みんなのATM.jpg",
@@ -247,7 +247,7 @@ const GAME_CONFIG = {
       short: "次ターン1ドロー＆マナ+1", desc: "次の自分のターン開始時、追加で1枚ドロー＆マナ+1。",
       flavor: "何か考え事をしていると不思議と口が開いている。",
       effect: { nextTurnDraw: 1, nextTurnMana: 1 },
-      voice:"sounds/sine.mov",
+      voice:"sounds/sine.mp3",
     },
     {
       id: "act_ikeike", name: "いけいけいけいけ！", type: "action", cost: 1, count: 2, emoji: "📣", image: "images/いけいけいけいけ！.jpg",
@@ -277,7 +277,7 @@ const GAME_CONFIG = {
         short: "相手トラップ1枚破壊＆破壊時1ドロー", desc: "相手のトラップを1枚選んで破壊する。破壊できた場合、カードを1枚引く。",
         flavor: "本気にしないでくださいよ、冗談ですやん。",
         effect: { destroyOppTrapAndDraw: true },
-        voice:"sounds/jodan.mov",
+        voice:"sounds/jodan.mp3",
         voiceVolume: 0.2
       },
       {
@@ -285,7 +285,7 @@ const GAME_CONFIG = {
         short: "手札最大2枚入替", desc: "手札を最大2枚選んで捨てる。捨てた枚数だけカードを引く。",
         flavor: "ましゃの得意台詞",
         effect: { selfChooseDiscardAndDraw: 2 },
-        voice:"sounds/honnki.mov"
+        voice:"sounds/honnki.mp3"
       },
   
     //action cards (cost 2)
@@ -302,7 +302,7 @@ const GAME_CONFIG = {
         short: "シールド+5", desc: "自分にシールドを5付与する。",
         flavor: "物理的に乗車拒否される圧倒的防御力。",
         effect: { shield: 5 },
-        voice:"sounds/kuruma.mov"
+        voice:"sounds/kuruma.mp3"
       },
     {
         id: "act_azusa_quake", name: "あずさの囁き", type: "action", cost: 2, count: 2, emoji: "💐", image: "images/azusa.jpg",
@@ -330,7 +330,7 @@ const GAME_CONFIG = {
         short: "盾+3＆次相手ターン与ダメ-1", desc: "自分にシールド+3。さらに次の相手ターン中、相手が与えるダメージをすべて-1する。",
         flavor: "ホテルまで送って一切手を出さなかった伝説。",
         effect: { shield: 3, oppNextTurnDamageMinus: 1 },
-        voice:"sounds/otoko.mov",
+        voice:"sounds/otoko.mp3",
         voiceVolume: 0.2
       },
       {
@@ -338,7 +338,7 @@ const GAME_CONFIG = {
         short: "次相手ターン全コスト+1", desc: "次の相手ターン中、相手が使うすべてのカードのコストを+1する。",
         flavor: "マシャのタイムラインは今日も燃えている。",
         effect: { oppNextTurnCostPlus: 1 },
-        voice:"sounds/sine.mov"
+        voice:"sounds/sine.mp3"
       },
       {
         id: "act_capybara", name: "カピバラ", type: "action", cost: 2, count: 2, emoji: "🦫", image: "images/kapibara.jpg",
@@ -359,7 +359,7 @@ const GAME_CONFIG = {
       short: "お互いHP+3＆2ドロー", desc: "お互いのHPを3回復し、自分はカードを2枚引く。",
       flavor: "極限の疲労状態で発動したあおやとの奇跡。",
       effect: { heal: 3, oppHeal: 3, draw: 2 },
-      voice:"sounds/sine.mov"
+      voice:"sounds/sine.mp3"
     },
     {
       id: "act_hihou", name: "【悲報】", type: "action", cost: 2, count: 2, emoji: "📢", image: "images/【悲報】.jpg",
@@ -375,7 +375,7 @@ const GAME_CONFIG = {
       short: "このターン使用枚数×2ダメ", desc: "このターン自分が使ったカード1枚につき（このカード含む）、相手に2ダメージを与える。",
       flavor: "熱く語って非難した直後、自分が非難されるパリブ。",
       effect: { damagePerCardPlayed: 2 },
-      voice:"sounds/otoko.mov",
+      voice:"sounds/otoko.mp3",
       voiceVolume: 0.2
     },
     {
@@ -435,7 +435,7 @@ const GAME_CONFIG = {
         short: "相手を病み期（既なら盾無視6ダメ）", desc: "相手を「病み期」にする。相手がすでに病み期なら、代わりにシールドを無視して6ダメージを与える。",
         flavor: "ビンゴ大会の景品として再利用されたRefaのアイロン。",
         effect: { yamikiOrPierceDamage: 6 },
-        voice:"sounds/oremou.mov"
+        voice:"sounds/oremou.mp3"
       },
     {
       id: "act_mefa", name: "初めてのオフ会", type: "action", cost: 3, count: 2, emoji: "🍺", image: "images/hajimete.jpg",
@@ -459,7 +459,7 @@ const GAME_CONFIG = {
       short: "6ダメージ", desc: "相手に6ダメージを与える。",
       flavor: "避けられない大型車両のインパクト。",
       effect: { damage: 6 },
-      voice:"sounds/transu.mov"
+      voice:"sounds/transu.mp3"
     },
     {
       id: "act_hime", name: "エゴイストの蹂躙", type: "action", cost: 4, count: 2, emoji: "👠", image: "images/ego.jpg",
@@ -482,7 +482,7 @@ const GAME_CONFIG = {
       short: "場＆相手トラップ全破壊×3ダメ＆回復", desc: "場のフィールドと相手のトラップをすべて破壊。破壊枚数×3ダメージを相手に与え、自分のHPを破壊枚数×2回復。",
       flavor: "温泉シャークより。場が凍る迷言。",
       effect: { absorbBoard: true },
-      voice:"sounds/kyusyu.mov"
+      voice:"sounds/kyusyu.mp3"
     },
     {
       id: "act_diva", name: "歌姫", type: "action", cost: 5, count: 1, emoji: "🎵", image: "images/歌姫.jpg",
@@ -519,7 +519,7 @@ const GAME_CONFIG = {
       short: "4ダメ＆相手手札2枚選んで破棄", desc: "相手に4ダメージを与え、相手の手札を見て2枚選んで破棄させる。",
       flavor: "「XPが低いやつは運転が下手」",
       effect: { damage: 4, chooseOppDiscard: 2 },
-      voice:"sounds/XPの低い.mov"
+      voice:"sounds/XP.mp3"
     },
   
     //trap cards (cost 1)
@@ -536,7 +536,7 @@ const GAME_CONFIG = {
       trigger: "onDamaged", short: "被ダメ時：次マナ+2＆1ドロー",
       desc: "【トラップ】自分がダメージを受けた時、次のターンのマナを+2し、カードを1枚引く。",
       flavor: "どんな痛手も前向きに捉える姿勢。",
-      voice:"sounds/keiken.mov"
+      voice:"sounds/keiken.mp3"
     },
     {
       id: "trap_hontoni", name: "「ほんとにそれで！」", type: "trap", cost: 1, count: 1, emoji: "🙌", image: "images/honsore.jpg",
@@ -579,7 +579,7 @@ const GAME_CONFIG = {
       trigger: "onHealOrStatus", short: "回復/状態異常反応：状態異常解除＆1ドロー＆次マナ+1",
       desc: "【トラップ】相手が回復または状態異常付与カードを使った時、自分の状態異常をすべて解除し、1枚ドロー＆次ターンマナ+1。",
       flavor: "絶妙なタイミングで距離を詰めてくる魔法の言葉。",
-      voice:"sounds/hanasi.mov",
+      voice:"sounds/hanasi.mp3",
       voiceVolume: 0.2
     },
 
@@ -603,7 +603,7 @@ const GAME_CONFIG = {
       trigger: "onAttack", short: "攻撃無効＆反撃3",
       desc: "【トラップ】相手が攻撃した時、ダメージを無効化し相手に3ダメージ。",
       flavor: "たんたんのキレのある口癖。",
-      voice:"sounds/shogai.mov"
+      voice:"sounds/shogai.mp3"
     },
     {
       id: "trap_babubabu", name: "「りむちばぶばぶだねー」", type: "trap", cost: 2, count: 1, emoji: "👶", image: "images/rimutibabu.jpg",
@@ -616,7 +616,7 @@ const GAME_CONFIG = {
       trigger: "onAttack", short: "攻撃反応：お互い4ダメ＆相手残マナ0",
       desc: "【トラップ】相手が攻撃した時、ブチギレてお互いに4ダメージを与え、相手のこのターンの残りマナを0にする。",
       flavor: "血液型で人を決めつけてはいけない（たいが談）。",
-      voice:"sounds/bgata.mov"
+      voice:"sounds/bgata.mp3"
     },
     {
       id: "trap_flying", name: "空飛ぶきゃばな", type: "trap", cost: 2, count: 1, emoji: "🕊️", image: "images/soratobu.jpg",
@@ -638,7 +638,7 @@ const GAME_CONFIG = {
       trigger: "onSecondAttack", short: "2回目攻撃反応：無効＆2ドロー＆2ダメ",
       desc: "【トラップ】1ターンの中で2回目の攻撃を受けた時、その攻撃を無効化し、自分は2枚ドロー＆相手に2ダメージを与える。",
       flavor: "3月の学校オフ会で生まれた古語ネタ。",
-      voice:"sounds/ware.mov"
+      voice:"sounds/ware.mp3"
     },
     {
       id: "trap_ryunen", name: "留年の危機", type: "trap", cost: 2, count: 1, emoji: "📉", image: "images/留年の危機.jpg",

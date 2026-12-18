@@ -24,7 +24,7 @@ const sound = {
       hangover_fail: "sounds/se_hangover_fail.mp3",
       heal: "sounds/se_heal.mp3",
       shield: "sounds/se_shield.mp3",
-      status_amenbo: "sounds/amenboka.mov",
+      status_amenbo: "sounds/amenboka.mp3",
       trap: "sounds/se_trap.mp3",
       status_debuff: "sounds/se_status_debuff.mp3",
       battle_start: "sounds/se_battle_start.mp3",
@@ -99,21 +99,22 @@ const sound = {
     },
   
     playSe(typeOrPath, onEnded = null) {
-        if (this.muted || !typeOrPath) return;
-        if (typeof online !== "undefined" && online.isHost() && typeOrPath !== "button") {
-          online.pushEvent("se", { key: typeOrPath });
-        }
-        const src = this.fileMap[typeOrPath] || typeOrPath;
-        const audio = new Audio(src);
-        audio.volume = 0.3;
-        if (onEnded) {
-          audio.addEventListener("ended", onEnded, { once: true });
-        }
-        audio.play().catch(() => {
-          if (this.fileMap[typeOrPath]) this.playBeep(typeOrPath);
-          if (onEnded) setTimeout(onEnded, 250);
-        });
-      },
+      if (this.muted || !typeOrPath) return;
+      if (typeof online !== "undefined" && online.isHost() && typeOrPath !== "button") {
+        online.pushEvent("se", { key: typeOrPath });
+      }
+      const cached = this.seCache[typeOrPath];
+      const audio = cached || new Audio(this.fileMap[typeOrPath] || typeOrPath);
+      audio.volume = 0.3;
+      audio.currentTime = 0;
+      if (onEnded) {
+        audio.addEventListener("ended", onEnded, { once: true });
+      }
+      audio.play().catch(() => {
+        if (this.fileMap[typeOrPath]) this.playBeep(typeOrPath);
+        if (onEnded) setTimeout(onEnded, 250);
+      });
+    },
 
       playVoice(src, category = "action", customVolume = null, syncOnline = true) {
         if (this.muted || !src) return;
@@ -142,6 +143,9 @@ const sound = {
           const playOne = () => {
             const audio = new Audio(path);
             audio.volume = Math.max(0, Math.min(1, vol));
+            audio.addEventListener("ended", () => {
+              audio.src = "";
+            }, { once: true });
             audio.play().catch(() => {});
           };
   
@@ -282,7 +286,7 @@ function getEffectiveLeader(actor) {
         skillCost: 2,
         skillName: "神の恵み",
         desc: "【毎ターン1回 / 2マナ】HPを2回復＆1枚ドローし、次に使う攻撃カードのダメージを+3する。",
-        winVoice:"sounds/kuroto_win.mov",
+        winVoice:"sounds/kuroto_win.mp3",
         heroPowerVoice:"sounds/kurotowin.m4a"
       };
     }
